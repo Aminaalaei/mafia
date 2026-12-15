@@ -165,6 +165,11 @@ td small{display:block;color:var(--mut)}
 @keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
 .log{font-size:12px;color:var(--mut);max-height:120px;overflow:auto}
 .log p{margin:2px 0}
+#devbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 6px;padding:8px 10px;border-radius:14px;background:#071629d9;border:1px dashed var(--tq);font-size:13px}
+#devbar[hidden]{display:none}
+#devbar .chip{min-height:34px;font-size:13px}
+#devbar .chip.me{background:var(--tq);border-color:var(--tq);color:#fff}
+#devbar .chip.turn{box-shadow:0 0 0 2px var(--gold2)}
 details summary{cursor:pointer;font-weight:700;color:var(--gold2);min-height:36px;display:flex;align-items:center}
 </style>
 </head>
@@ -172,6 +177,7 @@ details summary{cursor:pointer;font-weight:700;color:var(--gold2);min-height:36p
 <div class="wrap">
  <header class="top"><h1 class="logo"><span class="st">♠</span>شلم آنلاین</h1><span class="pill" id="pill">در حال اتصال…</span></header>
  <div class="band"></div>
+ <div id="devbar" hidden></div>
  <main id="app"><div class="panel"><p class="mute">در حال بارگذاری…</p></div></main>
 </div>
 <div id="toast" hidden></div>
@@ -223,7 +229,17 @@ const MEDAL=`<svg class="medal" viewBox="0 0 200 200" aria-hidden="true"><circle
 {const el=$('#app'),d=Object.getOwnPropertyDescriptor(Element.prototype,'innerHTML');Object.defineProperty(el,'innerHTML',{set(v){if(v===el._last)return;el._last=v;d.set.call(el,v)},get(){return d.get.call(el)}})}
 let PEND=false,LASTK='';
 function screenKey(){if(!CODE)return 'home';if(!P)return '';if(D.gone)return 'gone';if(D.wait)return 'wait';if(!P.players.find(x=>x.u===UID))return 'join';return P.st}
-function render(){const app=$('#app'),k=screenKey(),ae=document.activeElement;
+const SLK=()=>'shelem-slots-'+CODE;
+function slotURL(sl){const u=new URL(location.href);u.searchParams.set('r',CODE);if(sl)u.searchParams.set('p',sl);else u.searchParams.delete('p');u.searchParams.delete('v');return u.toString()}
+function devbar(){const el=$('#devbar');if(!CODE){el.hidden=true;return}
+ const sl=LS.get(SLK(),{});if(D.me&&sl[SLOT]!==D.me){sl[SLOT]=D.me;LS.set(SLK(),sl)}
+ if(sl[SLOT]===undefined)sl[SLOT]='';
+ let turnName='';if(P&&P.h&&P.h.cur!=null&&P.h.ph!=='done'){const u=P.seats[P.h.cur],pp=P.players.find(x=>x.u===u);turnName=pp?pp.n:''}
+ const keys=Object.keys(sl).sort((a,b)=>(+a||1)-(+b||1));
+ const nums=keys.map(k=>+k||1),next=Math.max(1,...nums)+1;
+ const h='<span class="mute">روی همین گوشی:</span>'+keys.map(k=>`<a class="chip ${k===SLOT?'me':''} ${sl[k]&&sl[k]===turnName?'turn':''}" style="text-decoration:none;color:inherit" href="${slotURL(k)}">${sl[k]?esc(sl[k]):'نفر تازه'}${sl[k]&&sl[k]===turnName?' ⏳':''}</a>`).join('')+`<a class="chip" style="text-decoration:none;color:inherit" href="${slotURL(String(next))}">➕ افزودن نفر دیگر</a>`;
+ if(el._h!==h){el._h=h;el.innerHTML=h}el.hidden=false}
+function render(){devbar();const app=$('#app'),k=screenKey(),ae=document.activeElement;
  if(k===LASTK&&ae&&app.contains(ae)&&(ae.tagName==='INPUT'||ae.tagName==='SELECT')){PEND=true;return}
  PEND=false;LASTK=k;
  if(!CODE)return home();
@@ -234,19 +250,19 @@ function render(){const app=$('#app'),k=screenKey(),ae=document.activeElement;
  if(!me)return joinScreen();
  if(P.st==='lobby')return lobby();
  table();}
-function home(){const nm=LS.get('shelem-name','');
+function home(){const nm=LS.get('shelem-name'+SLOT,'');
  $('#app').innerHTML=`<div class="panel"><h2>یک دست شلم با دوستان</h2><p class="mute">اتاق بسازید و لینکش را برای سه نفر دیگر بفرستید. کسی به حساب کاربری نیاز ندارد؛ فقط با یک اسم وارد می‌شوند.</p>
  <label class="mute" for="nm">اسم شما</label><input type="text" id="nm" maxlength="20" value="${esc(nm)}" placeholder="مثلاً امین">
  <div class="mute" style="margin-top:12px">نوع بازی</div><div class="seg" id="jk"><button data-j="0" class="on">بدون جوکر · ۱۶۵</button><button data-j="1">با جوکر · ۲۰۰</button></div>
  <button class="btn" id="mk" style="width:100%;margin-top:14px;min-height:52px">ساخت اتاق</button>
  <form id="jf" class="row" style="margin-top:16px"><input type="text" id="rc" maxlength="6" placeholder="یا کد ۶ حرفی اتاق" autocomplete="off" style="direction:ltr;flex:1"><button class="ghost">ورود</button></form></div>`;
  let j=0;$('#jk').onclick=e=>{const b=e.target.closest('button');if(!b)return;j=+b.dataset.j;[...$('#jk').children].forEach(x=>x.classList.toggle('on',x===b))};
- $('#mk').onclick=async()=>{const n=$('#nm').value.trim();if(!n){toast('اسم خود را بنویسید.');return}LS.set('shelem-name',n);$('#mk').disabled=true;const r=await call({op:'create',name:n,joker:!!j});$('#mk').disabled=false;if(r.err){toast(r.err);return}go(r.code)};
+ $('#mk').onclick=async()=>{const n=$('#nm').value.trim();if(!n){toast('اسم خود را بنویسید.');return}LS.set('shelem-name'+SLOT,n);$('#mk').disabled=true;const r=await call({op:'create',name:n,joker:!!j});$('#mk').disabled=false;if(r.err){toast(r.err);return}go(r.code)};
  $('#jf').onsubmit=e=>{e.preventDefault();const c=enD($('#rc').value).toLowerCase().replace(/[^a-z0-9]/g,'');if(c.length===6)go(c);else toast('کد ۶ حرفی را درست بنویسید.')}}
 function go(c){const u=new URL(location.href);u.searchParams.set('r',c);location.href=u.toString()}
-function joinScreen(){const nm=LS.get('shelem-name','');const names=P.players.map(p=>esc(p.n)).join('، ')||'هنوز کسی نیست';
+function joinScreen(){const nm=LS.get('shelem-name'+SLOT,'');const names=P.players.map(p=>esc(p.n)).join('، ')||'هنوز کسی نیست';
  $('#app').innerHTML=`<div class="panel"><h2>ورود به میز شلم</h2>${D.rej?'<p style="color:#ff8a98">درخواست قبلی شما رد شد. اگر تازه آمده‌اید، یک اسم دیگر بنویسید.</p>':''}<p class="mute">در اتاق: ${names}</p><label class="mute" for="nm">اسم شما</label><input type="text" id="nm" maxlength="20" value="${esc(nm)}"><button class="btn" id="jn" style="width:100%;margin-top:12px;min-height:50px">ورود</button><p class="mute" style="font-size:13px;margin-bottom:0">اگر قبلاً با همین اسم بازی می‌کردید و از گوشی دیگری یا مرورگر دیگری آمده‌اید، همان اسم را بنویسید تا سازندهٔ اتاق تأیید کند.</p></div>`;
- $('#jn').onclick=async()=>{const n=$('#nm').value.trim();if(!n){toast('اسم خود را بنویسید.');return}LS.set('shelem-name',n);const r=await act({op:'join',name:n});if(r.wait)toast('درخواست فرستاده شد؛ منتظر تأیید باشید.')}}
+ $('#jn').onclick=async()=>{const n=$('#nm').value.trim();if(!n){toast('اسم خود را بنویسید.');return}LS.set('shelem-name'+SLOT,n);const r=await act({op:'join',name:n});if(r.wait)toast('درخواست فرستاده شد؛ منتظر تأیید باشید.')}}
 function waitScreen(){$('#app').innerHTML=`<div class="panel"><h2>منتظر تأیید…</h2><p class="mute">«${esc(D.wait)}» در این اتاق هست. سازندهٔ اتاق باید تأیید کند که خود شما هستید.</p><button class="ghost" id="cn">انصراف</button></div>`;$('#cn').onclick=()=>act({op:'cancelreq'})}
 function reqHTML(){if(!P.req.length)return '';const hostReq=r=>{const p=P.players.find(x=>x.n===r.n);return p&&p.u===P.host};
  const mine=P.req.filter(r=>isHost()?!hostReq(r):(hostReq(r)&&mySeat()>=0));if(!mine.length)return '';
