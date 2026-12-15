@@ -57,7 +57,7 @@ header.top{display:flex;align-items:center;justify-content:space-between;gap:8px
 .seat-slot.filled{border-style:solid;background:#071629e6}
 .seat-slot small{font-size:11px;color:var(--mut)}
 .seat-slot.pick{box-shadow:0 0 0 3px var(--gold2)}
-.ss0{bottom:4%;left:29%}.ss1{right:3%;top:34%}.ss2{top:4%;left:29%}.ss3{left:3%;top:34%}
+.ss0{bottom:4%;left:29%}.ss1{right:3%;top:36%;width:30%}.ss2{top:4%;left:29%}.ss3{left:3%;top:36%;width:30%}
 .plist{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .chip{min-height:38px;border-radius:20px;padding:0 12px;font-size:14px;display:inline-flex;align-items:center;gap:6px;background:#ffffff14;border:1px solid #ffffff2a}
 .chip.on{background:var(--gold);color:#2a1b00;border-color:var(--gold)}
@@ -219,7 +219,11 @@ function star(cx,cy,R,r,n,rot){const p=[];for(let i=0;i<2*n;i++){const a=(rot||0
 const MEDAL=`<svg class="medal" viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="96" fill="#0b2140" stroke="#d8b15a" stroke-width="3"/><circle cx="100" cy="100" r="88" fill="none" stroke="#1fa3a0" stroke-width="4" stroke-dasharray="2 6"/><polygon points="${star(100,100,84,62,16)}" fill="#7a1720" stroke="#d8b15a" stroke-width="2"/><polygon points="${star(100,100,60,44,8,Math.PI/8)}" fill="#0f3a63" stroke="#d8b15a" stroke-width="2"/><polygon points="${star(100,100,40,30,8)}" fill="#1fa3a0" stroke="#f3d98f" stroke-width="1.5" opacity=".85"/><circle cx="100" cy="100" r="18" fill="#0b2140" stroke="#d8b15a" stroke-width="2"/><polygon points="${star(100,100,14,6,8)}" fill="#d8b15a"/></svg>`;
 
 /* ---------- screens ---------- */
-function render(){const app=$('#app');
+let PEND=false,LASTK='';
+function screenKey(){if(!CODE)return 'home';if(!P)return '';if(D.gone)return 'gone';if(D.wait)return 'wait';if(!P.players.find(x=>x.u===UID))return 'join';return P.st}
+function render(){const app=$('#app'),k=screenKey(),ae=document.activeElement;
+ if(k===LASTK&&ae&&app.contains(ae)&&(ae.tagName==='INPUT'||ae.tagName==='SELECT')){PEND=true;return}
+ PEND=false;LASTK=k;
  if(!CODE)return home();
  if(!P)return;
  if(D.gone){app.innerHTML='<div class="panel"><h2>از این اتاق خارج شدید</h2><p class="mute">سازندهٔ اتاق شما را بیرون کرد یا با دستگاه دیگری وارد شدید.</p></div>';return}
@@ -362,6 +366,7 @@ function winOverlay(){const w=P.win,ov=document.createElement('div');ov.classNam
  const close=()=>ov.remove();ov.querySelector('#ovc').onclick=close;
  if(isHost()){ov.querySelector('#ovr').onclick=()=>{close();act({op:'start'})};ov.querySelector('#ovl').onclick=()=>{close();act({op:'lobby'})}}}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-ap],[data-rj]');if(!b||$('#tbl'))return;act({op:'approve',u:b.dataset.ap||b.dataset.rj,ok:!!b.dataset.ap})});
+document.addEventListener('focusout',()=>setTimeout(()=>{if(PEND)render()},0));
 let rt=null;window.addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(P&&P.st==='play')render()},200)});
 
 /* ---------- start ---------- */
