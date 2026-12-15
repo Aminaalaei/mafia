@@ -197,6 +197,7 @@ td{padding:6px 4px;border-top:1px solid var(--line);vertical-align:middle}
 <section class="panel" id="s-hist" hidden></section>
 <section class="panel" id="s-god" hidden></section>
 <section class="panel" id="s-link" hidden></section>
+<section class="panel" id="s-multi" hidden></section>
 </main>
 <div id="toast" class="toast" hidden></div>
 <div class="bgt" id="bgt" aria-hidden="true"></div>
@@ -215,7 +216,10 @@ const SUPABASE_KEY='sb_publishable_m86xAbZyy4dFXodSJzVC8A_PC_Onbox';
 const $=s=>document.querySelector(s),pill=$('#pill');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fa=n=>Number(n).toLocaleString('fa-IR');
-const LS={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const SLOT=(new URLSearchParams(location.search).get('p')||'').replace(/[^0-9]/g,'').slice(0,2);const LSK=k=>SLOT?k+'@p'+SLOT:k;
+const LS={get(k){try{return JSON.parse(localStorage.getItem(LSK(k)))}catch(e){return null}},set(k,v){try{localStorage.setItem(LSK(k),JSON.stringify(v))}catch(e){}}};
+function multiHTML(){return '<p style="margin:0 0 8px">'+(SLOT?'این صفحه «بازیکن شمارهٔ '+fa(+SLOT+1)+'» روی همین گوشی است.':'برای امتحان: با همین گوشی یک بازیکن دیگر وارد کنید.')+'</p><button class="btn ghost sm" id="multiNew">➕ ورود با اسم دیگر روی همین گوشی</button><p class="mute" style="margin:6px 0 0">یک صفحهٔ تازه باز می‌شود که جدا از این صفحه است. بین صفحه‌ها از دکمهٔ تب‌های مرورگر جابه‌جا شوید.</p>'}
+function multiOpen(){let n=0;try{n=+localStorage.getItem('mafia-slot-n')||0}catch(e){}n=Math.max(n,+SLOT||0)+1;try{localStorage.setItem('mafia-slot-n',String(n))}catch(e){}const u=new URL(location.href);u.searchParams.set('p',String(n));const w=window.open(u.toString(),'_blank');if(!w)location.href=u.toString()}
 const TEAM={m:{n:'تیم مافیا',c:'var(--red)',k:'#b51d2b'},c:{n:'تیم شهروند',c:'var(--blue)',k:'#2f5fa8'},z:{n:'تیم مستقل زودیاک',c:'var(--vio)',k:'#7a3fbf'}};
 const R={
 gf:{n:'پدرخوانده',t:'m',d:'رئیس مافیا. استعلامت منفی است. می‌توانی به جای شلیک سلاخی کنی: اگر نقش هدف را درست حدس بزنی، حتی با نجات دکتر بیرون می‌رود و توانایی‌اش آن شب باطل می‌شود.'},
@@ -443,7 +447,7 @@ function tmr(){tmr0();bgTmr();const S=C.st;if(!S||!S.tm)return;const l=leftNow()
 const C={sheet:'',dropAsk:-1,kickAsk:-1,chatOn:LS.get('mafia-chat-on')!==false,chatKeys:'',ord:LS.get('mafia-ord'),seatEdit:false,v10:'',me:'',spec:false,st:null,pv:null,tc:null,hist:{},sel:{},reveal:false,hsel:-1,confirmNew:false,myv:null,err:'',busy:false};
 let PUBX=null,H=null,ONLINE=new Set(),OFF=0,PUBV=0,UID=null,CH=null,tickT=0;
 const CODE=(new URLSearchParams(location.search).get('r')||'').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,6);
-const sb=window.supabase&&SUPABASE_URL.startsWith('https://')?window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY):null;
+const sb=window.supabase&&SUPABASE_URL.startsWith('https://')?window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,SLOT?{auth:{storageKey:'mafia-auth-p'+SLOT}}:undefined):null;
 const serverNow=()=>Date.now()-OFF;
 const enDigits=t=>String(t).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));
 function me(){const S=C.st;if(!S||!S.n||!C.me||C.spec)return -1;return S.n.indexOf(C.me)}
@@ -482,7 +486,7 @@ function nextPop(){const x=POPQ.shift();if(!x)return;const d=document.createElem
 function popCheck(){const S=C.st,pv=C.pv,mi=me();if(!S||!S.ph||!pv||mi<0||S.ph.t==='end'||S.o[mi])return;const g=S.g,rr=R[pv.r]||{},nm3=a=>a.map(esc).join('، ');
  if(pv.mates&&pv.mates.length&&rr.t&&rr.t!=='c'){const k='mafia-pop:'+g+':t:'+pv.mates.slice().sort().join(',');if(!LS.get(k)){LS.set(k,1);showPop(rr.t==='m'?'🕵️ تیم مافیای تو':'♉ تیم زودیاک تو','هم‌تیمی‌هایت: <b>'+nm3(pv.mates)+'</b><br>چت تیم برایتان فعال شد؛ از همین حالا می‌توانید پنهانی با هم گفتگو کنید.')}}
  if(pv.ot&&pv.ot.length){const k='mafia-pop:'+g+':o:'+pv.ot.slice().sort().join(',');if(!LS.get(k)){LS.set(k,1);showPop('🌊 تیم اوشن',(pv.r==='ocean'?'یارهای تو در تیم اوشن: ':'به تیم اوشن پیوستی! هم‌تیمی‌هایت: ')+'<b>'+nm3(pv.ot)+'</b><br>چت تیم اوشن برایتان فعال شد و می‌توانید با هم گفتگو کنید.')}}}
-function render(){if(!PUBX)return;setTimeout(popCheck,0);const S=C.st;
+function render(){if(!PUBX)return;show('s-multi',CODE?multiHTML():'');setTimeout(popCheck,0);const S=C.st;
  if(isHost&&H)hostRender();else{show('s-host','');show('s-god','');show('s-link','')}
  const needJoin=!C.me&&!(isHost&&H&&H.mode==='god');
  if(!S||!S.ph){document.body.classList.remove('night');['s-ann','s-info','s-circle','s-seat','s-stat','s-act','s-me','s-hist'].forEach(id=>show(id,''));$('#s-chat').hidden=true;barRender();micBar();
@@ -571,7 +575,7 @@ function hostClick(t){const id=t.id,d=t.dataset;
  if(id==='revChk'){const r=(document.getElementById('revRole')||{}).value;if(!r){toast('اول نقشی که افشا کرد را انتخاب کن.');return}return hop({id:'revChk',r})}if(id)return hop({id})}
 
 /* ---------- events ---------- */
-document.addEventListener('click',e=>{if(e.target.id==='sheet'){C.sheet='';return render()}const t=e.target.closest('button');if(!t)return;if(C.justDragged&&Date.now()-C.justDragged<450)return;
+document.addEventListener('click',e=>{if(e.target.id==='sheet'){C.sheet='';return render()}if(e.target.id==='multiNew'){multiOpen();return}const t=e.target.closest('button');if(!t)return;if(C.justDragged&&Date.now()-C.justDragged<450)return;
  if(t.id==='mkroom'){t.disabled=true;call({op:'create'}).then(r=>{if(r.code)location.href=location.pathname+'?r='+r.code;else{t.disabled=false;toast(r.err||'ساخت اتاق ناموفق بود.')}});return}
  if(!PUBX)return;
  if(t.dataset.lgc!=null&&isHost){hop({id:'set',k:'league',v:t.dataset.lgc});return}if(t.dataset.tmn!=null){tmTap(+t.dataset.tmn);return}if(t.dataset.tmm){C.tmMode=t.dataset.tmm;C.tmFrom=null;C.tmSelL=null;return tmapRender()}if(t.dataset.tmday!=null){C.tmView=+t.dataset.tmday;C.tmFrom=null;return tmapRender()}if(t.dataset.tml){tmLabel(t.dataset.tml);return}if(t.id==='tmEdit'){C.tmEdit=!C.tmEdit;return tmapRender()}if(t.id==='tmNoteLast'&&C.tmLast){tmNote(C.tmLast.txt);C.tmLast=null;return tmapRender()}if(t.dataset.tmnote!=null){const d=tmGet(),x=d.days[C.st.ph.k||0].a[+t.dataset.tmnote];if(x)tmNote(tmLine(x[0],x[1],x[2]));return}if(t.dataset.tmdel!=null){const d=tmGet(),D=d.days[C.st.ph.k||0];D.a.splice(+t.dataset.tmdel,1);tmSave(d);return tmapRender()}if(t.dataset.tmldel!=null){const d=tmGet(),D=d.days[C.st.ph.k||0];delete D.l[t.dataset.tmldel];tmSave(d);return tmapRender()}
