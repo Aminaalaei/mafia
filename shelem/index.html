@@ -55,6 +55,7 @@ header.top{display:flex;align-items:center;justify-content:space-between;gap:8px
 .seat-slot{position:absolute;width:42%;min-height:58px;border-radius:14px;border:2px dashed #ffffff55;background:#0008;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:4px;font-size:14px;line-height:1.3;text-align:center}
 .seat-slot.t0{border-color:var(--t0)}.seat-slot.t1{border-color:var(--t1)}
 .seat-slot.filled{border-style:solid;background:#071629e6}
+.seat-slot:disabled,.chip:disabled{opacity:1;cursor:default}
 .seat-slot small{font-size:11px;color:var(--mut)}
 .seat-slot.pick{box-shadow:0 0 0 3px var(--gold2)}
 .ss0{bottom:4%;left:29%}.ss1{right:3%;top:36%;width:30%}.ss2{top:4%;left:29%}.ss3{left:3%;top:36%;width:30%}
@@ -244,7 +245,7 @@ function home(){const nm=LS.get('shelem-name','');
  $('#jf').onsubmit=e=>{e.preventDefault();const c=enD($('#rc').value).toLowerCase().replace(/[^a-z0-9]/g,'');if(c.length===6)go(c);else toast('کد ۶ حرفی را درست بنویسید.')}}
 function go(c){const u=new URL(location.href);u.searchParams.set('r',c);location.href=u.toString()}
 function joinScreen(){const nm=LS.get('shelem-name','');const names=P.players.map(p=>esc(p.n)).join('، ')||'هنوز کسی نیست';
- $('#app').innerHTML=`<div class="panel"><h2>ورود به میز شلم</h2><p class="mute">در اتاق: ${names}</p><label class="mute" for="nm">اسم شما</label><input type="text" id="nm" maxlength="20" value="${esc(nm)}"><button class="btn" id="jn" style="width:100%;margin-top:12px;min-height:50px">ورود</button><p class="mute" style="font-size:13px;margin-bottom:0">اگر قبلاً با همین اسم بازی می‌کردید و از گوشی دیگری یا مرورگر دیگری آمده‌اید، همان اسم را بنویسید تا سازندهٔ اتاق تأیید کند.</p></div>`;
+ $('#app').innerHTML=`<div class="panel"><h2>ورود به میز شلم</h2>${D.rej?'<p style="color:#ff8a98">درخواست قبلی شما رد شد. اگر تازه آمده‌اید، یک اسم دیگر بنویسید.</p>':''}<p class="mute">در اتاق: ${names}</p><label class="mute" for="nm">اسم شما</label><input type="text" id="nm" maxlength="20" value="${esc(nm)}"><button class="btn" id="jn" style="width:100%;margin-top:12px;min-height:50px">ورود</button><p class="mute" style="font-size:13px;margin-bottom:0">اگر قبلاً با همین اسم بازی می‌کردید و از گوشی دیگری یا مرورگر دیگری آمده‌اید، همان اسم را بنویسید تا سازندهٔ اتاق تأیید کند.</p></div>`;
  $('#jn').onclick=async()=>{const n=$('#nm').value.trim();if(!n){toast('اسم خود را بنویسید.');return}LS.set('shelem-name',n);const r=await act({op:'join',name:n});if(r.wait)toast('درخواست فرستاده شد؛ منتظر تأیید باشید.')}}
 function waitScreen(){$('#app').innerHTML=`<div class="panel"><h2>منتظر تأیید…</h2><p class="mute">«${esc(D.wait)}» در این اتاق هست. سازندهٔ اتاق باید تأیید کند که خود شما هستید.</p><button class="ghost" id="cn">انصراف</button></div>`;$('#cn').onclick=()=>act({op:'cancelreq'})}
 function reqHTML(){if(!P.req.length)return '';const hostReq=r=>{const p=P.players.find(x=>x.n===r.n);return p&&p.u===P.host};
