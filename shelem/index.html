@@ -96,10 +96,10 @@ header.top{display:flex;align-items:center;justify-content:space-between;gap:8px
 .backs i:first-child{margin-left:0}
 .trick{position:absolute;left:50%;top:50%;width:0;height:0;z-index:4}
 .trick .card{position:absolute;transform:translate(-50%,-50%);transition:transform .25s}
-.tc0{left:0;top:42px}.tc2{left:0;top:-42px}.tc1{left:52px;top:0}.tc3{left:-52px;top:0}
+.tc0{left:0;top:52px}.tc2{left:0;top:-52px}.tc1{left:58px;top:0}.tc3{left:-58px;top:0}
 .trick .card.win{box-shadow:0 0 0 3px var(--gold2),0 0 16px var(--gold)}
 .trick.old .card{opacity:.75}
-.cap{position:absolute;left:50%;transform:translateX(-50%);top:calc(50% + 92px);z-index:4;font-size:12px;background:#000a;border-radius:10px;padding:0 10px;white-space:nowrap}
+.cap{position:absolute;left:50%;transform:translateX(-50%);top:calc(50% + 100px);z-index:4;font-size:12px;background:#000a;border-radius:10px;padding:0 10px;white-space:nowrap}
 .center-msg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:4;text-align:center;font-size:14px;background:#071629d9;border:1px solid var(--gold);border-radius:14px;padding:8px 14px;max-width:70%}
 
 /* cards */
@@ -311,7 +311,7 @@ function table(){const h=P.h,my=mySeat(),base=my<0?0:my,pos=s=>(s-base+4)%4;if(!
  let html=reqHTML()+`<div class="score">${tm(0)}<div class="mid-info">${h.hk!=null?`حاکم<b>${esc(pname(h.hk))}</b>${fa(h.bid)} · حکم ${tr}`:`دست ${fa(P.hist.length+1)}<br>${h.T===200?'با جوکر':'بدون جوکر'}`}</div>${tm(1)}</div>
  <div class="carpet"><div class="field"><div class="table" id="tbl">${MEDAL}${[0,1,2,3].map(tag).join('')}${mid}</div></div></div>`;
  // my hand
- if(my>=0&&D.hand&&D.hid===h.id){const hand=D.hand,n=hand.length,vw=Math.min(window.innerWidth,820)-24,w=Math.max(40,Math.min(64,vw/(n*0.62+0.5))),stepPx=Math.min(w*0.98,(vw-w)/Math.max(1,n-1));
+ if(my>=0&&D.hand&&D.hid===h.id){const hand=D.hand,n=hand.length,vw=(document.querySelector('.wrap')||document.body).clientWidth-Math.max(20,window.innerWidth*0.06)-12,w=Math.max(40,Math.min(64,vw/(n*0.62+0.5))),stepPx=Math.min(w*0.98,(vw-w)/Math.max(1,n-1));
   const ok=phase==='play'&&h.cur===my&&D.ok?new Set(D.ok):null,wd=new Set(D.wid||[]);
   html+=`<div class="hand ${newDeal&&phase==='bid'?'deal':''}" id="hand">${hand.map((c,i)=>{let cls='';if(phase==='wid'&&my===h.hk){if(C.sel.includes(c))cls='sel';if(wd.has(c))cls+=' wd'}else if(ok){cls=ok.has(c)?(C.played===c?'sel':''):'no'}
    return cardHTML(c,w,cls).replace('class="card','style="margin-left:'+(i?(stepPx-w).toFixed(1):0)+'px;animation-delay:'+(i*45)+'ms" class="card').replace(/ style="--w:[^"]*"/,'').replace('<div style="','<div style="--w:'+w.toFixed(1)+'px;')}).join('')}</div>`}
