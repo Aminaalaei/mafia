@@ -101,11 +101,12 @@ header.top{display:flex;align-items:center;justify-content:space-between;gap:8px
 .trick.old .card{transition:transform .55s ease-in,opacity .55s ease-in}
 .trick.old.gone .card{transform:translate(calc(-50% + var(--gx)),calc(-50% + var(--gy))) scale(.35) rotate(8deg);opacity:0}
 .cd{background:var(--gold);color:#2a1b00;border-radius:10px;padding:0 7px;font-weight:800;font-size:12px;min-width:22px;text-align:center}
-.cd:empty{display:none}.cd.low{background:#e0485c;color:#fff;animation:pulse 1s infinite}
+.cd:empty{display:none}
+.ptag .bd span.cd{background:var(--gold);color:#2a1b00}.ptag .bd span.cd.low{background:#e0485c;color:#fff}.cd.low{background:#e0485c;color:#fff;animation:pulse 1s infinite}
 .act .cd{font-size:15px;padding:1px 10px;margin-inline-start:6px}
 .hand .card{touch-action:none}
 .tbar{position:relative;height:30px;border-radius:15px;background:#071629e6;border:2px solid var(--gold);overflow:hidden;margin:0 0 10px}
-.tbar i{position:absolute;inset:0 auto 0 0;width:0;background:linear-gradient(90deg,#1fa3a0,#d8b15a);transition:width .25s linear}
+.tbar i{position:absolute;inset:0 0 0 auto;width:0;background:linear-gradient(90deg,#1fa3a0,#d8b15a);transition:width .25s linear}
 .tbar.low i{background:linear-gradient(90deg,#d8b15a,#e0485c)}
 .tbar span{position:relative;display:flex;justify-content:space-between;align-items:center;height:100%;padding:0 12px;font-size:13px;font-weight:700;text-shadow:0 1px 2px #000}
 .tbar.idle{opacity:.6}
