@@ -201,7 +201,7 @@ const SUPABASE_URL='https://ggsnwqzelpqdnkmjphcm.supabase.co';
 const SUPABASE_KEY='sb_publishable_m86xAbZyy4dFXodSJzVC8A_PC_Onbox';
 const QS=new URLSearchParams(location.search);
 let CODE=(QS.get('r')||'').toLowerCase().replace(/[^a-z0-9]/g,'');
-const SLOT=(QS.get('p')||'').replace(/\D/g,'').slice(0,2);
+const SLOT='';
 const sb=window.supabase?window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,SLOT?{auth:{storageKey:'shelem-auth-p'+SLOT}}:undefined):null;
 const $=s=>document.querySelector(s);
 const fa=n=>(n<0?'−':'')+Math.abs(n).toLocaleString('fa-IR');
@@ -221,7 +221,10 @@ async function call(o){if(!sb)return{err:'کتابخانهٔ اتصال بارگ
 async function act(o){const r=await call(o);if(r.err)toast(r.err);return r}
 function setPub(p){if(!p||(p.v&&p.v<PV))return;PV=p.v||PV;const old=P;P=p;
  if(P.h&&old&&old.h&&P.h.last&&(!old.h.last||old.h.last.k!==P.h.last.k)&&P.h.ph!=='done'){}
- schedTick();render()}
+ schedTick();saveGame();render()}
+function saveGame(){if(!P||!CODE||!P.players.find(x=>x.u===UID))return;const L0=LS.get('shelem-games',[]).filter(g=>g.c!==CODE);
+ const nm=t=>[t,t+2].map(s=>{const u=P.seats[s],q=P.players.find(x=>x.u===u);return q?q.n:'?'}).join(' و ');
+ L0.unshift({c:CODE,t:Date.now(),a:P.seats.every(Boolean)?nm(0):'',b:P.seats.every(Boolean)?nm(1):'',sc:P.sc,n:P.hist.length,st:P.win!=null?'end':P.st});LS.set('shelem-games',L0.slice(0,15))}
 function schedTick(){clearTimeout(C.tt);const h=P&&P.h;if(!h||!h.dl||P.st!=='play'||!P.players.find(x=>x.u===UID))return;const dl=h.dl;
  const ms=dl-sNow()+(h.auto?80:250)+Math.random()*(h.auto?150:700);C.tt=setTimeout(async()=>{const r=await call({op:'tick',dl});if(r&&r.noop&&P.h&&P.h.dl===dl)C.tt=setTimeout(()=>schedTick(),900)},Math.max(0,ms))}
 setInterval(()=>{document.querySelectorAll('.tbar[data-dl]').forEach(e=>{const dl=+e.dataset.dl,ds=+e.dataset.ds||dl-15000,now=sNow(),f=Math.max(0,Math.min(1,(now-ds)/Math.max(1,dl-ds))),s=Math.max(0,Math.ceil((dl-now)/1000));e.firstElementChild.style.width=(f*100).toFixed(1)+'%';e.classList.toggle('low',s<=5);const t=e.querySelector('.tsec'),tx=s>0?fa(s)+' ثانیه':'';if(t&&t.textContent!==tx)t.textContent=tx});document.querySelectorAll('.cd[data-dl]').forEach(e=>{const dl=+e.dataset.dl;if(!dl){e.textContent='';return}if(e.dataset.auto){e.textContent='⚡';return}const s=Math.max(0,Math.ceil((dl-sNow())/1000));const t=s>0?fa(s):'';if(e.textContent!==t)e.textContent=t;e.classList.toggle('low',s>0&&s<=5)})},250);
@@ -257,7 +260,7 @@ function devbar(){const el=$('#devbar');if(!CODE){el.hidden=true;return}
  const nums=keys.map(k=>+k||1),next=Math.max(1,...nums)+1;
  const h='<span class="mute">روی همین گوشی:</span>'+keys.map(k=>`<a class="chip ${k===SLOT?'me':''} ${sl[k]&&sl[k]===turnName?'turn':''}" style="text-decoration:none;color:inherit" href="${slotURL(k)}">${sl[k]?esc(sl[k]):'نفر تازه'}${sl[k]&&sl[k]===turnName?' ⏳':''}</a>`).join('')+`<a class="chip" style="text-decoration:none;color:inherit" href="${slotURL(String(next))}">➕ افزودن نفر دیگر</a>`;
  if(el._h!==h){el._h=h;el.innerHTML=h}el.hidden=false}
-function render(){devbar();const app=$('#app'),k=screenKey(),ae=document.activeElement;
+function render(){const app=$('#app'),k=screenKey(),ae=document.activeElement;
  if(k===LASTK&&ae&&app.contains(ae)&&(ae.tagName==='INPUT'||ae.tagName==='SELECT')){PEND=true;return}
  PEND=false;LASTK=k;
  if(!CODE)return home();
@@ -273,10 +276,12 @@ function home(){const nm=LS.get('shelem-name'+SLOT,'');
  <label class="mute" for="nm">اسم شما</label><input type="text" id="nm" maxlength="20" value="${esc(nm)}" placeholder="مثلاً امین">
  <div class="mute" style="margin-top:12px">نوع بازی</div><div class="seg" id="jk"><button data-j="0" class="on">بدون جوکر · ۱۶۵</button><button data-j="1">با جوکر · ۲۰۰</button></div>
  <button class="btn" id="mk" style="width:100%;margin-top:14px;min-height:52px">ساخت اتاق</button>
- <form id="jf" class="row" style="margin-top:16px"><input type="text" id="rc" maxlength="6" placeholder="یا کد ۶ حرفی اتاق" autocomplete="off" style="direction:ltr;flex:1"><button class="ghost">ورود</button></form></div>`;
+ ${gamesHTML()}<form id="jf" class="row" style="margin-top:16px"><input type="text" id="rc" maxlength="6" placeholder="یا کد ۶ حرفی اتاق" autocomplete="off" style="direction:ltr;flex:1"><button class="ghost">ورود</button></form></div>`;
  let j=0;$('#jk').onclick=e=>{const b=e.target.closest('button');if(!b)return;j=+b.dataset.j;[...$('#jk').children].forEach(x=>x.classList.toggle('on',x===b))};
  $('#mk').onclick=async()=>{const n=$('#nm').value.trim();if(!n){toast('اسم خود را بنویسید.');return}LS.set('shelem-name'+SLOT,n);$('#mk').disabled=true;const r=await call({op:'create',name:n,joker:!!j});$('#mk').disabled=false;if(r.err){toast(r.err);return}go(r.code)};
  $('#jf').onsubmit=e=>{e.preventDefault();const c=enD($('#rc').value).toLowerCase().replace(/[^a-z0-9]/g,'');if(c.length===6)go(c);else toast('کد ۶ حرفی را درست بنویسید.')}}
+function gamesHTML(){const g=LS.get('shelem-games',[]);if(!g.length)return '';
+ return `<div class="mute" style="margin-top:18px">بازی‌های ذخیره‌شدهٔ شما (برای ادامه بزنید):</div>`+g.map(x=>`<a class="ghost" style="display:block;text-decoration:none;color:inherit;border-radius:12px;padding:8px 12px;margin-top:6px;border:1px solid #ffffff2e" href="?r=${x.c}"><b>${x.a?esc(x.a)+' <span class="mute">'+fa(x.sc[0])+'</span> · '+esc(x.b)+' <span class="mute">'+fa(x.sc[1])+'</span>':'اتاق '+x.c}</b><br><small class="mute">${fa(x.n)} دست · ${x.st==='end'?'تمام‌شده':x.st==='lobby'?'سر میز':'نیمه‌کاره'} · ${new Date(x.t).toLocaleDateString('fa-IR')}</small></a>`).join('')}
 function go(c){const u=new URL(location.href);u.searchParams.set('r',c);location.href=u.toString()}
 function joinScreen(){const nm=LS.get('shelem-name'+SLOT,'');const names=P.players.map(p=>esc(p.n)).join('، ')||'هنوز کسی نیست';
  $('#app').innerHTML=`<div class="panel"><h2>ورود به میز شلم</h2>${D.rej?'<p style="color:#ff8a98">درخواست قبلی شما رد شد. اگر تازه آمده‌اید، یک اسم دیگر بنویسید.</p>':''}<p class="mute">در اتاق: ${names}</p><label class="mute" for="nm">اسم شما</label><input type="text" id="nm" maxlength="20" value="${esc(nm)}"><button class="btn" id="jn" style="width:100%;margin-top:12px;min-height:50px">ورود</button><p class="mute" style="font-size:13px;margin-bottom:0">اگر قبلاً با همین اسم بازی می‌کردید و از گوشی دیگری یا مرورگر دیگری آمده‌اید، همان اسم را بنویسید تا سازندهٔ اتاق تأیید کند.</p></div>`;
@@ -347,7 +352,7 @@ function table(){const h=P.h,my=mySeat(),base=my<0?0:my,pos=s=>(s-base+4)%4;if(!
  const lead=S[0]===S[1]?-1:S[0]>S[1]?0:1;
  const tm=t=>`<div class="tm t${t} ${lead===t?'lead':''}"><div class="n">${esc(tname(t))}</div><div class="v ${S[t]<0?'neg':''}">${fa(S[t])}</div><div class="hp mute">${phase==='play'||phase==='done'?'این دست: '+fa(h.pt[t])+' · '+fa(h.tw[t])+' دست':'تا '+fa(T)}</div></div>`;
  let html=reqHTML()+`<div class="score">${tm(0)}<div class="mid-info">${h.hk!=null?`حاکم<b>${esc(pname(h.hk))}</b>${fa(h.bid)} · حکم ${tr}`:`دست ${fa(P.hist.length+1)}<br>${h.T===200?'با جوکر':'بدون جوکر'}`}</div>${tm(1)}</div>
- ${tbarHTML(h)}<div class="carpet"><div class="field"><div class="table" id="tbl">${[0,1,2,3].map(tag).join('')}${mid}</div></div></div>`;
+ ${P.paused?'':(my>=0&&phase!=='done'?'<div style="text-align:left;margin:-4px 0 6px"><button class="ghost" id="pz" style="min-height:34px;font-size:13px">⏸ توقف و ذخیرهٔ بازی</button></div>':'')}${tbarHTML(h)}<div class="carpet"><div class="field"><div class="table" id="tbl">${[0,1,2,3].map(tag).join('')}${mid}</div></div></div>`;
  // my hand
  if(my>=0&&D.hand&&D.hid===h.id){const hand=D.hand,n=hand.length,vw=(document.querySelector('.wrap')||document.body).clientWidth-Math.max(20,window.innerWidth*0.06)-12,w=Math.max(40,Math.min(64,vw/(n*0.62+0.5))),stepPx=Math.min(w*0.98,(vw-w)/Math.max(1,n-1));
   const ok=phase==='play'&&h.cur===my&&D.ok?new Set(D.ok):null,wd=new Set(D.wid||[]);
@@ -360,10 +365,11 @@ function table(){const h=P.h,my=mySeat(),base=my<0?0:my,pos=s=>(s-base+4)%4;if(!
  $('#app').innerHTML=html;
  if(newDeal&&phase==='bid')dealFly();
  bindTable(h,my)}
-function tbarHTML(h){if(!h.dl||h.cur==null||h.ph==='done')return '<div class="tbar idle"><span><b>—</b></span></div>';
+function tbarHTML(h){if(P.paused)return '<div class="tbar idle"><span><b>⏸ بازی متوقف است</b></span></div>';if(!h.dl||h.cur==null||h.ph==='done')return '<div class="tbar idle"><span><b>—</b></span></div>';
  const nm=esc(pname(h.cur)),lbl=h.ph==='bid'?'نوبت خواندن: '+nm:h.ph==='wid'?nm+': خواباندن کارت‌ها و انتخاب حکم'+(h.ext?' (۲۰ ثانیهٔ اضافه)':''):h.auto?nm+': خودکار ⚡':'نوبت '+nm;
  return `<div class="tbar" data-dl="${h.dl}" data-ds="${h.ds||''}"><i></i><span><b>${lbl}</b><em class="tsec" style="font-style:normal"></em></span></div>`}
 function actionHTML(h,my){const ph=h.ph;
+ if(P.paused)return `<div class="act res"><div class="big">⏸ بازی متوقف شد</div><p style="margin:6px 0">همهٔ دست‌ها، امتیازها و کارت‌های این دست ذخیره شده‌اند. هر وقت خواستید با همین لینک برگردید و ادامه دهید؛ تا آن موقع وقت کسی نمی‌گذرد.</p>${my>=0?'<button class="btn" id="rs" style="width:100%;min-height:50px">▶ ادامهٔ بازی</button>':''}</div>`;
  if(ph==='bid'&&h.cur===my){const min=h.high?h.high[1]+5:100;if(C.bidFor!==h.bids.length){C.bidFor=h.bids.length;C.bidV=min}C.bidV=Math.max(min,Math.min(h.T,C.bidV||min));
   return `<div class="act"><b>نوبت شماست که بخوانید</b><span class="cd" data-dl="${h.dl||''}"></span><span class="mute"> · ${h.high?'بالاترین تا حالا '+fa(h.high[1]):'هنوز کسی نخوانده'}</span>
   ${min<=h.T?`<div class="step" style="margin-top:8px"><button id="bm">−</button><output id="bv">${fa(C.bidV)}</output><button id="bp">+</button></div>
@@ -390,7 +396,7 @@ function chartHTML(){const H=P.hist,n=H.length;if(!n)return '<div class="panel">
  const ev=Math.ceil(n/10);for(let i=0;i<=n;i+=ev)g+=`<text x="${X(i).toFixed(1)}" y="${Hh-8}" text-anchor="middle" font-size="12" fill="#b9c3d3">${fa(i)}</text>`;
  [0,1].forEach(t=>{g+=`<polyline points="${run[t].map((v,i)=>X(i).toFixed(1)+','+Y(v).toFixed(1)).join(' ')}" fill="none" stroke="${COL[t]}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`;if(n<=30)run[t].forEach((v,i)=>{if(i)g+=`<circle cx="${X(i).toFixed(1)}" cy="${Y(v).toFixed(1)}" r="3.5" fill="${COL[t]}"/>`})});
  return `<div class="panel"><h2>روند امتیازها</h2><div class="leg">${[0,1].map(t=>`<span><i style="background:${COL[t]}"></i>${esc(tname(t))}: <b>${fa(P.sc[t])}</b></span>`).join('')}<span class="mute">محور افقی: شمارهٔ دست</span></div><div id="chart"><svg viewBox="0 0 ${W} ${Hh}" dir="ltr" role="img" aria-label="روند امتیاز دو تیم بعد از هر دست">${g}</svg></div></div>`}
-function histHTML(){if(!P.hist.length)return '';return `<div class="panel"><details ${P.hist.length<=1?'':''}><summary>دست‌های بازی (${fa(P.hist.length)})</summary><div class="scroll"><table><thead><tr><th>#</th><th>حاکم</th><th>خواند</th><th>حکم</th><th>گرفت</th><th>تیم اول</th><th>تیم دوم</th></tr></thead><tbody>${P.hist.map((x,i)=>`<tr><td>${fa(i+1)}</td><td>${esc(pname(x.hk))}</td><td>${fa(x.bid)}</td><td style="color:${RED(x.tr)?'#ff5b6e':'inherit'};font-size:17px">${SY[x.tr]}</td><td>${fa(x.tak)}</td>${[0,1].map(t=>`<td class="${x.r[t]<0?'neg2':''}">${x.r[t]>0?'+':''}${fa(x.r[t])}<small>${fa(x.sc[t])}</small></td>`).join('')}</tr>`).reverse().join('')}</tbody></table></div></details></div>`}
+function histHTML(){if(!P.hist.length)return '';return `<div class="panel"><details ${P.hist.length<=1?'':''}><summary>دست‌های بازی (${fa(P.hist.length)})</summary><div class="scroll"><table><thead><tr><th>#</th><th>حاکم</th><th>خواند</th><th>حکم</th><th>گرفت</th><th>تیم اول</th><th>تیم دوم</th></tr></thead><tbody>${P.hist.map((x,i)=>`<tr><td>${fa(i+1)}</td><td>${esc(pname(x.hk))}</td><td>${fa(x.bid)}</td><td style="color:${RED(x.tr)?'#ff5b6e':'inherit'};font-size:17px">${SY[x.tr]}</td><td>${fa(x.tak)}</td>${[0,1].map(t=>`<td class="${x.r[t]<0?'neg2':''}">${x.r[t]>0?'+':''}${fa(x.r[t])}<small>${fa(x.sc[t])}</small></td>`).join('')}</tr>`).reverse().join('')}</tbody></table></div><button class="ghost" id="cpy" style="width:100%;margin-top:8px">📋 کپی جدول امتیازها</button></details></div>`}
 function bindTable(h,my){
  document.querySelectorAll('[data-ap]').forEach(b=>b.onclick=()=>act({op:'approve',u:b.dataset.ap,ok:true}));
  document.querySelectorAll('[data-rj]').forEach(b=>b.onclick=()=>act({op:'approve',u:b.dataset.rj,ok:false}));
@@ -400,6 +406,9 @@ function bindTable(h,my){
  document.querySelectorAll('[data-tr]').forEach(b=>b.onclick=()=>{C.tr=b.dataset.tr;render()});
  if(q('dsc'))q('dsc').onclick=async()=>{q('dsc').disabled=true;const r=await act({op:'disc',c:C.sel,tr:C.tr});if(!r.err)C.sel=[]};
  if(q('nx'))q('nx').onclick=()=>act({op:'next',hn:h.id});
+ if(q('pz'))q('pz').onclick=()=>act({op:'pause'});
+ if(q('rs'))q('rs').onclick=()=>act({op:'resume'});
+ if(q('cpy'))q('cpy').onclick=async()=>{const t=P.hist.map((x,i)=>`دست ${i+1}: حاکم ${pname(x.hk)} · خواند ${x.bid} · گرفت ${x.tak} · ${tname(0)} ${x.r[0]>0?'+':''}${x.r[0]} (${x.sc[0]}) · ${tname(1)} ${x.r[1]>0?'+':''}${x.r[1]} (${x.sc[1]})`).join('\n')+`\nجمع: ${tname(0)} ${P.sc[0]} · ${tname(1)} ${P.sc[1]}`;try{await navigator.clipboard.writeText(t);toast('امتیازها کپی شد.')}catch(e){prompt('کپی کنید:',t)}};
  if(q('tolobby'))q('tolobby').onclick=()=>{if(confirm('بازی فعلی تمام شود و به میز برگردیم؟'))act({op:'lobby'})};
  if(q('restart'))q('restart').onclick=()=>{if(confirm('امتیازها صفر شود و بازی از اول شروع شود؟'))act({op:'start'})};
  const hand=q('hand');if(hand)hand.onclick=e=>{const el=e.target.closest('.card');if(!el)return;const c=el.dataset.c;
