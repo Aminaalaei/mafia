@@ -1,0 +1,153 @@
+// @ts-nocheck
+// Shelem Online — game server (Supabase Edge Function).
+import { createClient } from 'npm:@supabase/supabase-js@2';
+// Shelem Online — game logic (shared by the server function and the local tests).
+const SUITS=['S','H','C','D'];
+const RANKS=['2','3','4','5','6','7','8','9','10','J','Q','K','A'];
+const rnd=n=>crypto.getRandomValues(new Uint32Array(1))[0]%n;
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
+const isJ=c=>c==='BJ'||c==='SJ';
+const suitOf=c=>isJ(c)?'J':c.slice(-1);
+const rankOf=c=>c.slice(0,-1);
+const val=c=>c==='BJ'?101:c==='SJ'?100:RANKS.indexOf(rankOf(c))+2;
+const pts=c=>c==='BJ'?20:c==='SJ'?15:({A:10,'10':10,'5':5})[rankOf(c)]||0;
+const eff=(c,tr)=>isJ(c)?tr:suitOf(c);
+const TOTAL=j=>j?200:165;
+const nameOk=s=>String(s||'').replace(/\s+/g,' ').trim().slice(0,20);
+const SN={S:'پیک',H:'دل',C:'گشنیز',D:'خشت'};
+function deck(j){const d=[];for(const s of SUITS)for(const r of RANKS)d.push(r+s);if(j)d.push('BJ','SJ');return d}
+function sortHand(h,tr){const so=c=>{if(isJ(c))return -1;const s=suitOf(c);if(tr&&s===tr)return 0;return 1+SUITS.indexOf(s)};return h.slice().sort((a,b)=>so(a)-so(b)||val(b)-val(a))}
+function legal(hand,trick,tr){if(!trick.length)return hand.slice();const led=eff(trick[0][1],tr);const f=hand.filter(c=>eff(c,tr)===led);return f.length?f:hand.slice()}
+function trickWinner(trick,tr){const led=eff(trick[0][1],tr);let best=null;for(const [s,c] of trick){const e=eff(c,tr);const score=(e===tr?1000:e===led?0:-1000)+val(c);if(best===null||score>best[1])best=[s,score]}return best[0]}
+function handResult(tak,bid,T,pen,ht){const opp=T-tak,r=[0,0],o=1-ht;let dbl=false;
+ if(tak===T){r[ht]=2*T;r[o]=0}
+ else if(tak>=bid){r[ht]=tak;r[o]=opp}
+ else{dbl=pen===2||(pen===3&&opp>tak)||bid===T;r[ht]=-bid*(dbl?2:1);r[o]=opp}
+ return{r,dbl}}
+
+function initG(code,uid,name){return{code,host:uid,st:'lobby',set:{joker:false,target:1165,pen:3},P:{[uid]:{n:name,s:0,j:Date.now()}},seats:[uid,null,null,null],req:[],sc:[0,0],hist:[],dealer:null,h:null,hn:0,log:[],win:null,_ps:{}}}
+const seatOf=(G,uid)=>G.seats.indexOf(uid);
+const team=s=>s%2;
+function L(G,t){G.log.unshift({t,at:Date.now()});G.log=G.log.slice(0,40)}
+
+function deal(G){const j=G.set.joker,d=shuffle(deck(j)),W=j?6:4,H=[[],[],[],[]];let k=0;
+ for(let round=0;round<3;round++)for(let p=1;p<=4;p++){const s=(G.dealer+p)%4;for(let x=0;x<4;x++)H[s].push(d[k++])}
+ const wid=d.slice(k);G.hn++;
+ G.h={id:G.hn,ph:'bid',H,wid,W,T:TOTAL(j),bids:[],passed:[],cur:(G.dealer+1)%4,high:null,hk:null,bid:null,tr:null,disc:null,trick:[],last:null,tw:[0,0],won:[[],[]],res:null,at:Date.now()};
+}
+function startGame(G){G.st='play';G.sc=[0,0];G.hist=[];G.win=null;G.dealer=rnd(4);deal(G);L(G,'بازی شروع شد.')}
+
+function endHand(G){const h=G.h,ht=team(h.hk);
+ let tak=h.won[ht].reduce((a,c)=>a+pts(c),0)+5*h.tw[ht]+h.disc.reduce((a,c)=>a+pts(c),0)+5;
+ const oppPts=h.won[1-ht].reduce((a,c)=>a+pts(c),0)+5*h.tw[1-ht];
+ if(tak+oppPts!==h.T)throw new Error('points mismatch '+tak+'+'+oppPts);
+ const {r,dbl}=handResult(tak,h.bid,h.T,G.set.pen,ht);
+ G.sc=[G.sc[0]+r[0],G.sc[1]+r[1]];
+ h.res={tak,opp:oppPts,r,dbl,sc:G.sc.slice()};h.ph='done';h.cur=null;
+ G.hist.push({d:G.dealer,hk:h.hk,bid:h.bid,tr:h.tr,tak,opp:oppPts,r,T:h.T,sc:G.sc.slice()});
+ const T=G.set.target;if(G.sc[0]>=T||G.sc[1]>=T){G.win=G.sc[0]===G.sc[1]?-1:G.sc[0]>G.sc[1]?0:1}
+}
+
+function applyOp(G,uid,b){const op=b.op,me=G.P[uid],isHost=uid===G.host,h=G.h;const E=m=>({err:m});
+ if(op==='join'){const n=nameOk(b.name);if(!n)return E('نام خود را بنویسید.');G._rej=(G._rej||[]).filter(x=>x!==uid);
+  if(me){if(me.n!==n&&Object.entries(G.P).some(([u,p])=>u!==uid&&p.n===n))return E('این نام را کس دیگری دارد.');me.n=n;return{}}
+  const other=Object.entries(G.P).find(([,p])=>p.n===n);
+  if(other){G.req=G.req.filter(r=>r.u!==uid);G.req.push({u:uid,n,at:Date.now()});return{wait:1}}
+  if(Object.keys(G.P).length>=12)return E('اتاق پر است.');
+  let s=-1;if(G.st==='lobby'){s=G.seats.indexOf(null)}
+  G.P[uid]={n,s,j:Date.now()};if(s>=0)G.seats[s]=uid;G.req=G.req.filter(r=>r.u!==uid);L(G,n+' وارد اتاق شد.');return{}}
+ if(op==='cancelreq'){G.req=G.req.filter(r=>r.u!==uid);return{}}
+ if(!me)return E('اول وارد اتاق شوید.');
+ if(op==='approve'){const r=G.req.find(x=>x.u===b.u);if(!r)return E('این درخواست دیگر نیست.');
+  const oldU=Object.keys(G.P).find(u=>G.P[u].n===r.n);
+  const canApprove=isHost?oldU!==uid:(oldU===G.host&&seatOf(G,uid)>=0);if(!canApprove)return E('فقط سازندهٔ اتاق می‌تواند تأیید کند.');
+  G.req=G.req.filter(x=>x.u!==b.u);if(!b.ok){G._rej=(G._rej||[]).filter(x=>x!==b.u).concat(b.u).slice(-20);return{}}
+  if(oldU){G.P[r.u]=G.P[oldU];delete G.P[oldU];const s=G.seats.indexOf(oldU);if(s>=0)G.seats[s]=r.u;if(G.host===oldU)G.host=r.u;delete G._ps[oldU];G._clear=(G._clear||[]).concat(oldU)}
+  L(G,r.n+' دوباره وصل شد.');return{}}
+ if(op==='seat'){if(!isHost)return E('فقط سازندهٔ اتاق.');if(G.st!=='lobby')return E('وسط بازی نمی‌شود جا عوض کرد.');
+  const u=b.u,s=+b.s;if(!G.P[u])return E('بازیکن پیدا نشد.');const from=G.seats.indexOf(u);
+  if(s<0||s>3||!Number.isInteger(s)){if(from>=0){G.seats[from]=null;G.P[u].s=-1}return{}}
+  const other=G.seats[s];G.seats[s]=u;G.P[u].s=s;if(from>=0){G.seats[from]=other||null;if(other)G.P[other].s=from}else if(other){G.P[other].s=-1}return{}}
+ if(op==='random'){if(!isHost)return E('فقط سازندهٔ اتاق.');if(G.st!=='lobby')return E('وسط بازی نمی‌شود یارکشی کرد.');
+  const sat=G.seats.filter(Boolean);if(sat.length<4)return E('اول باید چهار نفر سر میز باشند.');shuffle(sat);sat.forEach((u,i)=>{G.seats[i]=u;G.P[u].s=i});
+  L(G,'🎲 یارکشی تصادفی: '+G.P[sat[0]].n+' و '+G.P[sat[2]].n+' · '+G.P[sat[1]].n+' و '+G.P[sat[3]].n);return{}}
+ if(op==='kick'){if(!isHost)return E('فقط سازندهٔ اتاق.');if(G.st!=='lobby')return E('وسط بازی نمی‌شود کسی را بیرون کرد.');if(b.u===uid||!G.P[b.u])return{};const s=G.seats.indexOf(b.u);if(s>=0)G.seats[s]=null;delete G.P[b.u];G._clear=(G._clear||[]).concat(b.u);return{}}
+ if(op==='set'){if(!isHost)return E('فقط سازندهٔ اتاق.');if(G.st!=='lobby'&&b.k!=='target'&&b.k!=='pen')return E('این تنظیم فقط قبل از شروع عوض می‌شود.');
+  if(b.k==='joker')G.set.joker=!!b.v;else if(b.k==='target'){const v=Math.round(+b.v/5)*5;if(v>=100&&v<=20000)G.set.target=v}else if(b.k==='pen'&&[1,2,3].includes(+b.v))G.set.pen=+b.v;return{}}
+ if(op==='start'){if(!isHost)return E('فقط سازندهٔ اتاق.');if(G.seats.some(x=>!x))return E('هر چهار جای میز باید پر باشد.');startGame(G);return{}}
+ if(op==='lobby'){if(!isHost)return E('فقط سازندهٔ اتاق.');G.st='lobby';G.h=null;G.win=null;return{}}
+ const s=seatOf(G,uid);
+ if(op==='next'){if(s<0)return E('فقط بازیکن‌ها.');if(!h||h.ph!=='done'||G.win!=null)return E('الان نمی‌شود.');if(+b.hn!==h.id)return{};G.dealer=(G.dealer+1)%4;deal(G);return{}}
+ if(G.st!=='play'||!h)return E('بازی شروع نشده.');
+ if(s<0)return E('شما سر میز نیستید.');
+ if(op==='bid'){if(h.ph!=='bid')return E('مرحلهٔ خواندن نیست.');if(h.cur!==s)return E('نوبت شما نیست.');
+  if(b.pass){h.passed.push(s);h.bids.push([s,0])}
+  else{const v=+b.v,min=h.high?h.high[1]+5:100;if(!Number.isInteger(v)||v%5||v<min||v>h.T)return E('مقدار باید از '+min+' تا '+h.T+' و مضرب ۵ باشد.');h.high=[s,v];h.bids.push([s,v])}
+  if(h.passed.length===4){L(G,'همه پاس دادند؛ ورق‌ها دوباره پخش شد.');G.dealer=(G.dealer+1)%4;deal(G);return{}}
+  if(h.high&&(h.passed.length===3||h.high[1]===h.T)){h.hk=h.high[0];h.bid=h.high[1];h.ph='wid';h.cur=h.hk;h.H[h.hk]=h.H[h.hk].concat(h.wid);return{}}
+  let n=(h.cur+1)%4;while(h.passed.includes(n))n=(n+1)%4;h.cur=n;return{}}
+ if(op==='disc'){if(h.ph!=='wid'||s!==h.hk)return E('الان نوبت خوابیدن کارت نیست.');
+  const cs=Array.isArray(b.c)?b.c.map(String):[];if(new Set(cs).size!==h.W||cs.length!==h.W)return E('دقیقاً '+h.W+' کارت انتخاب کنید.');
+  if(!cs.every(c=>h.H[s].includes(c)))return E('کارت‌ها درست نیستند.');if(!SUITS.includes(b.tr))return E('حکم را انتخاب کنید.');
+  h.H[s]=h.H[s].filter(c=>!cs.includes(c));h.disc=cs;h.tr=b.tr;h.ph='play';h.cur=h.hk;L(G,G.P[uid].n+' با '+h.bid+' حاکم شد؛ حکم '+SN[h.tr]+'.');return{}}
+ if(op==='play'){if(h.ph!=='play')return E('مرحلهٔ بازی نیست.');if(h.cur!==s)return E('نوبت شما نیست.');const c=String(b.c);
+  if(!h.H[s].includes(c))return E('این کارت دست شما نیست.');if(!legal(h.H[s],h.trick,h.tr).includes(c))return E('باید هم‌خال بازی کنید.');
+  h.H[s]=h.H[s].filter(x=>x!==c);h.trick.push([s,c]);
+  if(h.trick.length<4){h.cur=(s+1)%4;return{}}
+  const w=trickWinner(h.trick,h.tr),t=team(w);h.tw[t]++;h.won[t].push(...h.trick.map(x=>x[1]));h.last={t:h.trick,w,at:Date.now(),k:h.tw[0]+h.tw[1]};h.trick=[];h.cur=w;
+  if(h.tw[0]+h.tw[1]===12)endHand(G);return{}}
+ return E('دستور ناشناخته.')}
+
+function views(G){const players=Object.entries(G.P).map(([u,p])=>({u,n:p.n,s:G.seats.indexOf(u)}));const h=G.h;let hp=null;
+ if(h){const pt=[0,1].map(t=>h.won[t].reduce((a,c)=>a+pts(c),0)+5*h.tw[t]);
+  hp={id:h.id,ph:h.ph,W:h.W,T:h.T,cnt:h.H.map(x=>x.length),bids:h.bids,passed:h.passed,cur:h.cur,high:h.high,hk:h.hk,bid:h.bid,tr:h.tr,trick:h.trick,last:h.last,tw:h.tw,pt,res:h.res,disc:h.ph==='done'?h.disc:null,at:h.at}}
+ const pub={host:G.host,st:G.st,set:G.set,players,seats:G.seats,req:G.req.map(r=>({u:r.u,n:r.n})),sc:G.sc,hist:G.hist,dealer:G.dealer,h:hp,log:G.log.slice(0,15),win:G.win};
+ const priv={};for(const u of Object.keys(G.P)){const s=G.seats.indexOf(u);const d={me:G.P[u].n};
+  if(h&&s>=0){d.hand=sortHand(h.H[s],h.tr);d.hid=h.id;if(h.ph==='wid'&&s===h.hk)d.wid=h.wid;if(h.ph==='play'&&h.cur===s)d.ok=legal(h.H[s],h.trick,h.tr)}
+  priv[u]=d}
+ for(const u of G._rej||[])if(!priv[u])priv[u]={rej:1};
+ for(const r of G.req)priv[r.u]={wait:r.n};
+ return{pub,priv}}
+
+const SB_URL=Deno.env.get('SUPABASE_URL');
+const SB_KEY=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')||Deno.env.get('SUPABASE_SECRET_KEY');
+const db=createClient(SB_URL,SB_KEY,{auth:{persistSession:false,autoRefreshToken:false}});
+const CORS={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization, x-client-info, apikey, content-type','Access-Control-Allow-Methods':'POST, OPTIONS'};
+const J=(o,s=200)=>new Response(JSON.stringify(o),{status:s,headers:{...CORS,'Content-Type':'application/json'}});
+const roomCode=()=>{const al='abcdefghjkmnpqrstuvwxyz23456789',r=crypto.getRandomValues(new Uint8Array(6));return [...r].map(x=>al[x%al.length]).join('')};
+function diffPriv(G,priv){const out=[],ps=G._ps||{};for(const u in priv){const s=JSON.stringify(priv[u]);if(ps[u]!==s){out.push([u,priv[u]]);ps[u]=s}}
+ for(const u of G._clear||[]){if(!priv[u]){out.push([u,{gone:1}]);delete ps[u]}}
+ for(const u in ps){if(!priv[u]&&!(G._clear||[]).includes(u)){out.push([u,{}]);delete ps[u]}}G._clear=[];G._ps=ps;return out}
+async function publish(code,ver,pub,ch){
+ await Promise.all([db.from('sh_rooms').update({pub:Object.assign(pub,{v:ver}),ver,updated_at:new Date().toISOString()}).eq('id',code).lt('ver',ver),
+  ch.length?db.from('sh_priv').upsert(ch.map(([uid,data])=>({room_id:code,uid,data,ver})),{onConflict:'room_id,uid'}):null]);
+}
+Deno.serve(async req=>{
+ if(req.method==='OPTIONS')return new Response('ok',{headers:CORS});
+ try{
+  const jwt=(req.headers.get('Authorization')||'').replace(/^Bearer\s+/i,'');
+  const body=await req.json().catch(()=>({}));
+  const {data:ud,error:ue}=await db.auth.getUser(jwt);
+  if(ue||!ud||!ud.user)return J({err:'ورود ناموفق بود؛ صفحه را دوباره باز کنید.'},401);
+  const uid=ud.user.id;
+  if(body.op==='create'){const n=nameOk(body.name);if(!n)return J({err:'نام خود را بنویسید.'},400);
+   for(let t=0;t<5;t++){const code=roomCode();const G=initG(code,uid,n);if(body.joker)G.set.joker=true;L(G,n+' اتاق را ساخت.');const {pub,priv}=views(G);const ch=diffPriv(G,priv);
+    const {error}=await db.from('sh_secret').insert({id:code,g:G,ver:1});if(error)continue;
+    await db.from('sh_rooms').insert({id:code,pub:Object.assign(pub,{v:1}),ver:1});
+    if(ch.length)await db.from('sh_priv').upsert(ch.map(([u,data])=>({room_id:code,uid:u,data,ver:1})),{onConflict:'room_id,uid'});
+    return J({code})}
+   return J({err:'ساخت اتاق ناموفق بود.'},500)}
+  const code=String(body.room||'');if(!/^[a-z0-9]{6}$/.test(code))return J({err:'کد اتاق درست نیست.'},400);
+  for(let t=0;t<8;t++){
+   const {data:row,error:re}=await db.from('sh_secret').select('g,ver').eq('id',code).maybeSingle();
+   if(re)return J({err:re.message},500);if(!row)return J({err:'این اتاق پیدا نشد.'},404);
+   const G=row.g;const r=applyOp(G,uid,body);if(r.err)return J(r,200);
+   const {pub,priv}=views(G);const ch=diffPriv(G,priv);const ver=row.ver+1;
+   const {data:up,error:ee}=await db.from('sh_secret').update({g:G,ver,updated_at:new Date().toISOString()}).eq('id',code).eq('ver',row.ver).select('id');
+   if(ee)return J({err:ee.message},500);
+   if(up&&up.length){await publish(code,ver,pub,ch);return J(Object.assign(r,{pub,me:priv[uid]||{}}))}
+   await new Promise(s=>setTimeout(s,40+Math.random()*120));
+  }
+  return J({err:'سرور شلوغ است؛ دوباره امتحان کنید.'},409);
+ }catch(e){return J({err:String(e&&e.message||e)},500)}
+});
