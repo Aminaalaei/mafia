@@ -17,7 +17,7 @@
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0}
 body{min-height:100vh;color:var(--ink);font:15px/1.6 Vazirmatn,Tahoma,sans-serif;overflow-x:clip;
- background:linear-gradient(rgba(6,14,28,.66),rgba(6,14,28,.8)),url('https://upload.wikimedia.org/wikipedia/commons/thumb/7/71/Ardabil_Carpet.jpg/960px-Ardabil_Carpet.jpg') center/cover,
+ background:linear-gradient(rgba(6,14,28,.5),rgba(6,14,28,.68)),url('https://upload.wikimedia.org/wikipedia/commons/thumb/7/71/Ardabil_Carpet.jpg/960px-Ardabil_Carpet.jpg') center/cover,
   radial-gradient(120% 80% at 50% 0%,#14365f 0%,transparent 60%),
   url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80' viewBox='0 0 80 80'%3E%3Cg fill='none' stroke='%23d8b15a' stroke-width='1' opacity='.32'%3E%3Cpath d='M20 20h40v40H20z'/%3E%3Cpath d='M40 11.7 68.3 40 40 68.3 11.7 40z'/%3E%3Cpath d='M0 0l20 20M80 0 60 20M0 80l20-20M80 80 60 60M40 0v11.7M40 80V68.3M0 40h11.7M80 40H68.3'/%3E%3Ccircle cx='40' cy='40' r='7'/%3E%3C/g%3E%3Cg fill='%231fa3a0' opacity='.35'%3E%3Ccircle cx='0' cy='0' r='3'/%3E%3Ccircle cx='80' cy='0' r='3'/%3E%3Ccircle cx='0' cy='80' r='3'/%3E%3Ccircle cx='80' cy='80' r='3'/%3E%3C/g%3E%3C/svg%3E"),
   linear-gradient(var(--lapis),var(--lapis2));background-attachment:fixed}
@@ -104,6 +104,14 @@ header.top{display:flex;align-items:center;justify-content:space-between;gap:8px
 .cd:empty{display:none}.cd.low{background:#e0485c;color:#fff;animation:pulse 1s infinite}
 .act .cd{font-size:15px;padding:1px 10px;margin-inline-start:6px}
 .hand .card{touch-action:none}
+.tbar{position:relative;height:30px;border-radius:15px;background:#071629e6;border:2px solid var(--gold);overflow:hidden;margin:0 0 10px}
+.tbar i{position:absolute;inset:0 auto 0 0;width:0;background:linear-gradient(90deg,#1fa3a0,#d8b15a);transition:width .25s linear}
+.tbar.low i{background:linear-gradient(90deg,#d8b15a,#e0485c)}
+.tbar span{position:relative;display:flex;justify-content:space-between;align-items:center;height:100%;padding:0 12px;font-size:13px;font-weight:700;text-shadow:0 1px 2px #000}
+.tbar.idle{opacity:.6}
+#chart svg{width:100%;height:auto;display:block}
+.leg{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;margin-bottom:6px}
+.leg span{display:flex;align-items:center;gap:6px}.leg i{display:inline-block;width:22px;height:4px;border-radius:3px}
 .cap{position:absolute;left:50%;transform:translateX(-50%);top:calc(50% + 100px);z-index:4;font-size:12px;background:#000a;border-radius:10px;padding:0 10px;white-space:nowrap}
 .center-msg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:4;text-align:center;font-size:14px;background:#071629d9;border:1px solid var(--gold);border-radius:14px;padding:8px 14px;max-width:70%}
 
@@ -215,7 +223,7 @@ function setPub(p){if(!p||(p.v&&p.v<PV))return;PV=p.v||PV;const old=P;P=p;
  schedTick();render()}
 function schedTick(){clearTimeout(C.tt);const h=P&&P.h;if(!h||!h.dl||P.st!=='play'||!P.players.find(x=>x.u===UID))return;const dl=h.dl;
  const ms=dl-sNow()+(h.auto?80:250)+Math.random()*(h.auto?150:700);C.tt=setTimeout(async()=>{const r=await call({op:'tick',dl});if(r&&r.noop&&P.h&&P.h.dl===dl)C.tt=setTimeout(()=>schedTick(),900)},Math.max(0,ms))}
-setInterval(()=>{document.querySelectorAll('.cd[data-dl]').forEach(e=>{const dl=+e.dataset.dl;if(!dl){e.textContent='';return}if(e.dataset.auto){e.textContent='⚡';return}const s=Math.max(0,Math.ceil((dl-sNow())/1000));const t=s>0?fa(s):'';if(e.textContent!==t)e.textContent=t;e.classList.toggle('low',s>0&&s<=5)})},250);
+setInterval(()=>{document.querySelectorAll('.tbar[data-dl]').forEach(e=>{const dl=+e.dataset.dl,ds=+e.dataset.ds||dl-15000,now=sNow(),f=Math.max(0,Math.min(1,(now-ds)/Math.max(1,dl-ds))),s=Math.max(0,Math.ceil((dl-now)/1000));e.firstElementChild.style.width=(f*100).toFixed(1)+'%';e.classList.toggle('low',s<=5);const t=e.querySelector('.tsec'),tx=s>0?fa(s)+' ثانیه':'';if(t&&t.textContent!==tx)t.textContent=tx});document.querySelectorAll('.cd[data-dl]').forEach(e=>{const dl=+e.dataset.dl;if(!dl){e.textContent='';return}if(e.dataset.auto){e.textContent='⚡';return}const s=Math.max(0,Math.ceil((dl-sNow())/1000));const t=s>0?fa(s):'';if(e.textContent!==t)e.textContent=t;e.classList.toggle('low',s>0&&s<=5)})},250);
 function setPriv(d){D=d||{};render()}
 async function refetch(){if(!sb||!CODE)return;const [a,b]=await Promise.all([sb.from('sh_rooms').select('pub').eq('id',CODE).maybeSingle(),sb.from('sh_priv').select('data').eq('room_id',CODE).eq('uid',UID).maybeSingle()]);
  if(a.data){PV=0;setPub(a.data.pub)}else if(!a.error){$('#app').innerHTML='<div class="panel"><h2>این اتاق پیدا نشد</h2><p class="mute">لینک را دوباره از سازندهٔ اتاق بگیرید.</p><a class="btn" style="display:inline-flex;align-items:center;padding:0 16px;text-decoration:none" href="'+location.pathname+'">ساخت اتاق تازه</a></div>';return}
@@ -313,7 +321,7 @@ function rulesHTML(){const j=P.set.joker;return `<details style="margin-top:8px"
  <li>باید هم‌خال بازی کرد؛ اگر آن خال را نداری، هر کارتی آزاد است.${j?' جوکرها جزو حکم‌اند و از همهٔ حکم‌ها بالاترند (بزرگ از کوچک بالاتر).':''}</li>
  <li>اگر حاکم به خوانده برسد هر تیم امتیاز گرفته‌اش را می‌برد. اگر نرسد، خوانده از حاکم کم می‌شود (${PEN[P.set.pen]}) و تیم مقابل امتیازش را می‌برد. گرفتن همهٔ امتیازها شلم است و دوبرابر حساب می‌شود؛ شلمِ خوانده‌شده‌ای که نرسد همیشه دوبل منفی است.</li>
  <li>نوبت‌ها پادساعتگرد می‌چرخد و پخش‌کننده هر دست عوض می‌شود.</li>
- <li>زمان خواندن هر نفر ۱۵ ثانیه است و اگر نخواند، پاس حساب می‌شود. زمان انداختن کارت ۱۰ ثانیه است و نفر اولِ هر دست ۱۵ ثانیه دارد؛ اگر وقت تمام شود، کم‌ارزش‌ترین کارت مجاز خودکار بازی می‌شود. اگر فقط یک کارت مجاز داشته باشید (مثلاً تنها کارتِ خالِ بازی‌شده) یا کارت آخر باشد، خودکار بازی می‌شود.</li></ul></details>`}
+ <li>زمان خواندن هر نفر ۱۵ ثانیه است و اگر نخواند، پاس حساب می‌شود. زمان انداختن کارت ۱۰ ثانیه است و نفر اولِ هر دست ۱۵ ثانیه دارد؛ اگر وقت تمام شود، بالاترین کارت مجاز خودکار بازی می‌شود. حاکم برای خواباندن کارت‌ها و انتخاب حکم ۳۰ ثانیه دارد و اگر تمام نکند ۲۰ ثانیهٔ دیگر؛ بعد از آن کارت‌ها و حکم خودکار انتخاب می‌شود. اگر فقط یک کارت مجاز داشته باشید (مثلاً تنها کارتِ خالِ بازی‌شده) یا کارت آخر باشد، خودکار بازی می‌شود.</li></ul></details>`}
 
 function table(){const h=P.h,my=mySeat(),base=my<0?0:my,pos=s=>(s-base+4)%4;if(!h){$('#app').innerHTML='<div class="panel">…</div>';return}
  const S=P.sc,T=P.set.target,phase=h.ph;
@@ -338,7 +346,7 @@ function table(){const h=P.h,my=mySeat(),base=my<0?0:my,pos=s=>(s-base+4)%4;if(!
  const lead=S[0]===S[1]?-1:S[0]>S[1]?0:1;
  const tm=t=>`<div class="tm t${t} ${lead===t?'lead':''}"><div class="n">${esc(tname(t))}</div><div class="v ${S[t]<0?'neg':''}">${fa(S[t])}</div><div class="hp mute">${phase==='play'||phase==='done'?'این دست: '+fa(h.pt[t])+' · '+fa(h.tw[t])+' دست':'تا '+fa(T)}</div></div>`;
  let html=reqHTML()+`<div class="score">${tm(0)}<div class="mid-info">${h.hk!=null?`حاکم<b>${esc(pname(h.hk))}</b>${fa(h.bid)} · حکم ${tr}`:`دست ${fa(P.hist.length+1)}<br>${h.T===200?'با جوکر':'بدون جوکر'}`}</div>${tm(1)}</div>
- <div class="carpet"><div class="field"><div class="table" id="tbl">${[0,1,2,3].map(tag).join('')}${mid}</div></div></div>`;
+ ${tbarHTML(h)}<div class="carpet"><div class="field"><div class="table" id="tbl">${[0,1,2,3].map(tag).join('')}${mid}</div></div></div>`;
  // my hand
  if(my>=0&&D.hand&&D.hid===h.id){const hand=D.hand,n=hand.length,vw=(document.querySelector('.wrap')||document.body).clientWidth-Math.max(20,window.innerWidth*0.06)-12,w=Math.max(40,Math.min(64,vw/(n*0.62+0.5))),stepPx=Math.min(w*0.98,(vw-w)/Math.max(1,n-1));
   const ok=phase==='play'&&h.cur===my&&D.ok?new Set(D.ok):null,wd=new Set(D.wid||[]);
@@ -346,18 +354,21 @@ function table(){const h=P.h,my=mySeat(),base=my<0?0:my,pos=s=>(s-base+4)%4;if(!
    return cardHTML(c,w,cls).replace('class="card','style="margin-left:'+(i?(stepPx-w).toFixed(1):0)+'px;animation-delay:'+(i*45)+'ms" class="card').replace(/ style="--w:[^"]*"/,'').replace('<div style="','<div style="--w:'+w.toFixed(1)+'px;')}).join('')}</div>`}
  else if(my<0)html+=`<p class="mute" style="text-align:center">شما تماشاچی هستید.</p>`;
  html+=actionHTML(h,my);
- html+=histHTML();
+ html+=chartHTML()+histHTML();
  html+=`<div class="panel"><details><summary>رویدادها و قوانین</summary><div class="log">${P.log.map(x=>'<p>'+esc(x.t)+'</p>').join('')}</div>${rulesHTML()}${isHost()?'<div class="grid2"><button class="ghost" id="tolobby">بازگشت به میز و یارکشی</button><button class="ghost" id="restart">شروع دوبارهٔ بازی</button></div>':''}</details></div>`;
  $('#app').innerHTML=html;
  if(newDeal&&phase==='bid')dealFly();
  bindTable(h,my)}
+function tbarHTML(h){if(!h.dl||h.cur==null||h.ph==='done')return '<div class="tbar idle"><span><b>—</b></span></div>';
+ const nm=esc(pname(h.cur)),lbl=h.ph==='bid'?'نوبت خواندن: '+nm:h.ph==='wid'?nm+': خواباندن کارت‌ها و انتخاب حکم'+(h.ext?' (۲۰ ثانیهٔ اضافه)':''):h.auto?nm+': خودکار ⚡':'نوبت '+nm;
+ return `<div class="tbar" data-dl="${h.dl}" data-ds="${h.ds||''}"><i></i><span><b>${lbl}</b><em class="tsec" style="font-style:normal"></em></span></div>`}
 function actionHTML(h,my){const ph=h.ph;
  if(ph==='bid'&&h.cur===my){const min=h.high?h.high[1]+5:100;if(C.bidFor!==h.bids.length){C.bidFor=h.bids.length;C.bidV=min}C.bidV=Math.max(min,Math.min(h.T,C.bidV||min));
   return `<div class="act"><b>نوبت شماست که بخوانید</b><span class="cd" data-dl="${h.dl||''}"></span><span class="mute"> · ${h.high?'بالاترین تا حالا '+fa(h.high[1]):'هنوز کسی نخوانده'}</span>
   ${min<=h.T?`<div class="step" style="margin-top:8px"><button id="bm">−</button><output id="bv">${fa(C.bidV)}</output><button id="bp">+</button></div>
   <div class="grid2"><button class="btn" id="bd">بخوان ${fa(C.bidV)}</button><button class="ghost" id="bpass">پاس</button></div>
   <button class="ghost" id="bsh" style="width:100%;margin-top:8px">شلم! (${fa(h.T)})</button>`:'<button class="ghost" id="bpass" style="width:100%;margin-top:8px">پاس</button>'}</div>`}
- if(ph==='wid'&&h.hk===my){const W=h.W;return `<div class="act"><b>شما حاکم شدید با ${fa(h.bid)}</b><p class="mute" style="margin:4px 0">کارت‌های کف (نقطهٔ فیروزه‌ای) به دستتان اضافه شد. ${fa(W)} کارت برای خواباندن انتخاب کنید (${fa(C.sel.length)} از ${fa(W)}) و حکم را بزنید.</p>
+ if(ph==='wid'&&h.hk===my){const W=h.W;return `<div class="act"><b>شما حاکم شدید با ${fa(h.bid)}</b><span class="cd" data-dl="${h.dl||''}"></span><p class="mute" style="margin:4px 0">کارت‌های کف (نقطهٔ فیروزه‌ای) به دستتان اضافه شد. ${fa(W)} کارت برای خواباندن انتخاب کنید (${fa(C.sel.length)} از ${fa(W)}) و حکم را بزنید.</p>
   <div class="suits">${['S','H','C','D'].map(s=>`<button class="${RED(s)?'r':''} ${C.tr===s?'on':''}" data-tr="${s}" aria-label="${SN[s]}">${SY[s]}</button>`).join('')}</div>
   <button class="btn red" id="dsc" style="width:100%;margin-top:10px;min-height:50px" ${C.sel.length===W&&C.tr?'':'disabled'}>خواباندن و شروع بازی${C.tr?' · حکم '+SN[C.tr]:''}</button></div>`}
  if(ph==='play'&&h.cur===my)return h.auto?`<div class="act" style="text-align:center"><b>فقط یک کارت مجاز دارید؛</b> <span class="mute">خودکار بازی می‌شود…</span></div>`:`<div class="act" style="text-align:center"><b>نوبت شماست.</b><span class="cd" data-dl="${h.dl||''}"></span><br><span class="mute">کارت را به بالا بکشید، یا دو بار رویش بزنید.</span></div>`;
@@ -368,6 +379,16 @@ function actionHTML(h,my){const ph=h.ph;
   ${h.disc?`<div class="mute" style="font-size:13px">کارت‌های خوابیدهٔ حاکم:</div><div class="cards">${h.disc.map(c=>cardHTML(c,40)).join('')}</div>`:''}
   ${P.win==null&&my>=0?`<button class="btn" id="nx" style="width:100%;min-height:50px">دست بعد</button>`:''}</div>`}
  return ''}
+function chartHTML(){const H=P.hist,n=H.length;if(!n)return '<div class="panel"><h2>روند امتیازها</h2><p class="mute" style="margin:0">بعد از اولین دست، نمودار امتیاز دو تیم اینجا دیده می‌شود.</p></div>';
+ const run=[[0],[0]];H.forEach(x=>{run[0].push(x.sc[0]);run[1].push(x.sc[1])});const COL=['#e0a43a','#3fb6c9'];
+ const all=run[0].concat(run[1]),T=P.set.target;let top=Math.max(100,...all),bot=Math.min(0,...all);if(T>top&&T<=top*1.6)top=T;const sp=(top-bot)||1;top+=sp*.08;if(bot<0)bot-=sp*.08;
+ const W=600,Hh=260,L=52,Rr=14,Tp=12,B=28,X=i=>L+(W-L-Rr)*i/n,Y=v=>Tp+(Hh-Tp-B)*(top-v)/(top-bot);
+ const raw=(top-bot)/4,p10=10**Math.floor(Math.log10(raw)),stp=[1,2,2.5,5,10].map(m=>m*p10).find(x=>x>=raw);let g='';
+ for(let v=Math.ceil(bot/stp)*stp;v<=top;v+=stp){const y=Y(v).toFixed(1);g+=`<line x1="${L}" x2="${W-Rr}" y1="${y}" y2="${y}" stroke="#ffffff22" stroke-width="${v===0?2:1}"/><text x="${L-6}" y="${(+y+4).toFixed(1)}" text-anchor="end" font-size="12" fill="#b9c3d3">${fa(v)}</text>`}
+ if(T<=top){const y=Y(T).toFixed(1);g+=`<line x1="${L}" x2="${W-Rr}" y1="${y}" y2="${y}" stroke="#d8b15a" stroke-width="2" stroke-dasharray="6 4"/><text x="${L+4}" y="${(+y-5).toFixed(1)}" font-size="12" fill="#f3d98f">پایان ${fa(T)}</text>`}
+ const ev=Math.ceil(n/10);for(let i=0;i<=n;i+=ev)g+=`<text x="${X(i).toFixed(1)}" y="${Hh-8}" text-anchor="middle" font-size="12" fill="#b9c3d3">${fa(i)}</text>`;
+ [0,1].forEach(t=>{g+=`<polyline points="${run[t].map((v,i)=>X(i).toFixed(1)+','+Y(v).toFixed(1)).join(' ')}" fill="none" stroke="${COL[t]}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`;if(n<=30)run[t].forEach((v,i)=>{if(i)g+=`<circle cx="${X(i).toFixed(1)}" cy="${Y(v).toFixed(1)}" r="3.5" fill="${COL[t]}"/>`})});
+ return `<div class="panel"><h2>روند امتیازها</h2><div class="leg">${[0,1].map(t=>`<span><i style="background:${COL[t]}"></i>${esc(tname(t))}: <b>${fa(P.sc[t])}</b></span>`).join('')}<span class="mute">محور افقی: شمارهٔ دست</span></div><div id="chart"><svg viewBox="0 0 ${W} ${Hh}" dir="ltr" role="img" aria-label="روند امتیاز دو تیم بعد از هر دست">${g}</svg></div></div>`}
 function histHTML(){if(!P.hist.length)return '';return `<div class="panel"><details ${P.hist.length<=1?'':''}><summary>دست‌های بازی (${fa(P.hist.length)})</summary><div class="scroll"><table><thead><tr><th>#</th><th>حاکم</th><th>خواند</th><th>حکم</th><th>گرفت</th><th>تیم اول</th><th>تیم دوم</th></tr></thead><tbody>${P.hist.map((x,i)=>`<tr><td>${fa(i+1)}</td><td>${esc(pname(x.hk))}</td><td>${fa(x.bid)}</td><td style="color:${RED(x.tr)?'#ff5b6e':'inherit'};font-size:17px">${SY[x.tr]}</td><td>${fa(x.tak)}</td>${[0,1].map(t=>`<td class="${x.r[t]<0?'neg2':''}">${x.r[t]>0?'+':''}${fa(x.r[t])}<small>${fa(x.sc[t])}</small></td>`).join('')}</tr>`).reverse().join('')}</tbody></table></div></details></div>`}
 function bindTable(h,my){
  document.querySelectorAll('[data-ap]').forEach(b=>b.onclick=()=>act({op:'approve',u:b.dataset.ap,ok:true}));
