@@ -219,6 +219,7 @@ function star(cx,cy,R,r,n,rot){const p=[];for(let i=0;i<2*n;i++){const a=(rot||0
 const MEDAL=`<svg class="medal" viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="96" fill="#0b2140" stroke="#d8b15a" stroke-width="3"/><circle cx="100" cy="100" r="88" fill="none" stroke="#1fa3a0" stroke-width="4" stroke-dasharray="2 6"/><polygon points="${star(100,100,84,62,16)}" fill="#7a1720" stroke="#d8b15a" stroke-width="2"/><polygon points="${star(100,100,60,44,8,Math.PI/8)}" fill="#0f3a63" stroke="#d8b15a" stroke-width="2"/><polygon points="${star(100,100,40,30,8)}" fill="#1fa3a0" stroke="#f3d98f" stroke-width="1.5" opacity=".85"/><circle cx="100" cy="100" r="18" fill="#0b2140" stroke="#d8b15a" stroke-width="2"/><polygon points="${star(100,100,14,6,8)}" fill="#d8b15a"/></svg>`;
 
 /* ---------- screens ---------- */
+{const el=$('#app'),d=Object.getOwnPropertyDescriptor(Element.prototype,'innerHTML');Object.defineProperty(el,'innerHTML',{set(v){if(v===el._last)return;el._last=v;d.set.call(el,v)},get(){return d.get.call(el)}})}
 let PEND=false,LASTK='';
 function screenKey(){if(!CODE)return 'home';if(!P)return '';if(D.gone)return 'gone';if(D.wait)return 'wait';if(!P.players.find(x=>x.u===UID))return 'join';return P.st}
 function render(){const app=$('#app'),k=screenKey(),ae=document.activeElement;
