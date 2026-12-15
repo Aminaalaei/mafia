@@ -79,7 +79,7 @@ function applyOp(G,uid,b){const op=b.op,me=G.P[uid],isHost=uid===G.host,h=G.h;co
  const s=seatOf(G,uid);
  if(op==='tick'){if(!h||G.st!=='play'||!h.dl||+b.dl!==h.dl||h.cur==null)return{noop:1};if(Date.now()<h.dl-400)return{noop:1};const cu=G.seats[h.cur];
   if(h.ph==='bid')return applyOp(G,cu,{op:'bid',pass:1});
-  if(h.ph==='play'){const ok=legal(h.H[h.cur],h.trick,h.tr),sc=c=>(eff(c,h.tr)===h.tr?1000:0)+val(c);const pick=h.auto?ok[0]:ok.slice().sort((a,c)=>sc(c)-sc(a))[0];return applyOp(G,cu,{op:'play',c:pick})}
+  if(h.ph==='play'){const ok=legal(h.H[h.cur],h.trick,h.tr),sc=c=>(eff(c,h.tr)===h.tr?1000:0)+val(c);const pick=h.auto?ok[0]:ok.slice().sort((a,c)=>sc(a)-sc(c))[0];return applyOp(G,cu,{op:'play',c:pick})}
   if(h.ph==='wid'){if(!h.ext){h.ext=1;h.ds=Date.now();h.dl=h.ds+20000;L(G,G.P[cu].n+' ۲۰ ثانیهٔ دیگر برای خواباندن و انتخاب حکم دارد.');return{}}
    const hand=h.H[h.hk],cnt={S:0,H:0,C:0,D:0};
    const disc=hand.slice().sort((a,c)=>(isJ(a)-isJ(c))||((pts(a)>0)-(pts(c)>0))||(val(a)-val(c))).slice(0,h.W);

@@ -17,7 +17,7 @@
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0}
 body{min-height:100vh;color:var(--ink);font:15px/1.6 Vazirmatn,Tahoma,sans-serif;overflow-x:clip;
- background:linear-gradient(rgba(6,14,28,.5),rgba(6,14,28,.68)),url('https://upload.wikimedia.org/wikipedia/commons/thumb/7/71/Ardabil_Carpet.jpg/960px-Ardabil_Carpet.jpg') center/cover,
+ background:
   radial-gradient(120% 80% at 50% 0%,#14365f 0%,transparent 60%),
   url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80' viewBox='0 0 80 80'%3E%3Cg fill='none' stroke='%23d8b15a' stroke-width='1' opacity='.32'%3E%3Cpath d='M20 20h40v40H20z'/%3E%3Cpath d='M40 11.7 68.3 40 40 68.3 11.7 40z'/%3E%3Cpath d='M0 0l20 20M80 0 60 20M0 80l20-20M80 80 60 60M40 0v11.7M40 80V68.3M0 40h11.7M80 40H68.3'/%3E%3Ccircle cx='40' cy='40' r='7'/%3E%3C/g%3E%3Cg fill='%231fa3a0' opacity='.35'%3E%3Ccircle cx='0' cy='0' r='3'/%3E%3Ccircle cx='80' cy='0' r='3'/%3E%3Ccircle cx='0' cy='80' r='3'/%3E%3Ccircle cx='80' cy='80' r='3'/%3E%3C/g%3E%3C/svg%3E"),
   linear-gradient(var(--lapis),var(--lapis2));background-attachment:fixed}
@@ -322,7 +322,7 @@ function rulesHTML(){const j=P.set.joker;return `<details style="margin-top:8px"
  <li>باید هم‌خال بازی کرد؛ اگر آن خال را نداری، هر کارتی آزاد است.${j?' جوکرها جزو حکم‌اند و از همهٔ حکم‌ها بالاترند (بزرگ از کوچک بالاتر).':''}</li>
  <li>اگر حاکم به خوانده برسد هر تیم امتیاز گرفته‌اش را می‌برد. اگر نرسد، خوانده از حاکم کم می‌شود (${PEN[P.set.pen]}) و تیم مقابل امتیازش را می‌برد. گرفتن همهٔ امتیازها شلم است و دوبرابر حساب می‌شود؛ شلمِ خوانده‌شده‌ای که نرسد همیشه دوبل منفی است.</li>
  <li>نوبت‌ها پادساعتگرد می‌چرخد و پخش‌کننده هر دست عوض می‌شود.</li>
- <li>زمان خواندن هر نفر ۱۵ ثانیه است و اگر نخواند، پاس حساب می‌شود. زمان انداختن کارت ۱۰ ثانیه است و نفر اولِ هر دست ۱۵ ثانیه دارد؛ اگر وقت تمام شود، بالاترین کارت مجاز خودکار بازی می‌شود. حاکم برای خواباندن کارت‌ها و انتخاب حکم ۳۰ ثانیه دارد و اگر تمام نکند ۲۰ ثانیهٔ دیگر؛ بعد از آن کارت‌ها و حکم خودکار انتخاب می‌شود. اگر فقط یک کارت مجاز داشته باشید (مثلاً تنها کارتِ خالِ بازی‌شده) یا کارت آخر باشد، خودکار بازی می‌شود.</li></ul></details>`}
+ <li>زمان خواندن هر نفر ۱۵ ثانیه است و اگر نخواند، پاس حساب می‌شود. زمان انداختن کارت ۱۰ ثانیه است و نفر اولِ هر دست ۱۵ ثانیه دارد؛ اگر وقت تمام شود، پایین‌ترین کارت مجاز خودکار بازی می‌شود. حاکم برای خواباندن کارت‌ها و انتخاب حکم ۳۰ ثانیه دارد و اگر تمام نکند ۲۰ ثانیهٔ دیگر؛ بعد از آن کارت‌ها و حکم خودکار انتخاب می‌شود. اگر فقط یک کارت مجاز داشته باشید (مثلاً تنها کارتِ خالِ بازی‌شده) یا کارت آخر باشد، خودکار بازی می‌شود.</li></ul></details>`}
 
 function table(){const h=P.h,my=mySeat(),base=my<0?0:my,pos=s=>(s-base+4)%4;if(!h){$('#app').innerHTML='<div class="panel">…</div>';return}
  const S=P.sc,T=P.set.target,phase=h.ph;
