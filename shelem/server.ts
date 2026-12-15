@@ -77,6 +77,10 @@ function applyOp(G,uid,b){const op=b.op,me=G.P[uid],isHost=uid===G.host,h=G.h;co
  if(op==='start'){if(!isHost)return E('فقط سازندهٔ اتاق.');if(G.seats.some(x=>!x))return E('هر چهار جای میز باید پر باشد.');startGame(G);return{}}
  if(op==='lobby'){if(!isHost)return E('فقط سازندهٔ اتاق.');G.st='lobby';G.h=null;G.win=null;return{}}
  const s=seatOf(G,uid);
+ if(op==='tick'){if(!h||G.st!=='play'||!h.dl||+b.dl!==h.dl||h.cur==null)return{noop:1};if(Date.now()<h.dl-400)return{noop:1};const cu=G.seats[h.cur];
+  if(h.ph==='bid')return applyOp(G,cu,{op:'bid',pass:1});
+  if(h.ph==='play'){const ok=legal(h.H[h.cur],h.trick,h.tr);const pick=h.auto?ok[0]:ok.slice().sort((a,c)=>((pts(a)>0)-(pts(c)>0))||((eff(a,h.tr)===h.tr)-(eff(c,h.tr)===h.tr))||(val(a)-val(c)))[0];return applyOp(G,cu,{op:'play',c:pick})}
+  return{noop:1}}
  if(op==='next'){if(s<0)return E('فقط بازیکن‌ها.');if(!h||h.ph!=='done'||G.win!=null)return E('الان نمی‌شود.');if(+b.hn!==h.id)return{};G.dealer=(G.dealer+1)%4;deal(G);return{}}
  if(G.st!=='play'||!h)return E('بازی شروع نشده.');
  if(s<0)return E('شما سر میز نیستید.');
@@ -98,9 +102,16 @@ function applyOp(G,uid,b){const op=b.op,me=G.P[uid],isHost=uid===G.host,h=G.h;co
   if(h.tw[0]+h.tw[1]===12)endHand(G);return{}}
  return E('دستور ناشناخته.')}
 
+function turnKey(h){return h?[h.id,h.ph,h.cur,h.bids.length,h.trick.length,h.tw[0]+h.tw[1]].join('|'):''}
+function setTimer(G){const h=G.h;if(!h||G.st!=='play')return;const k=turnKey(h);if(h.tk===k)return;h.tk=k;h.auto=0;const now=Date.now();
+ if(h.ph==='bid')h.dl=now+15000;
+ else if(h.ph==='play'){const hand=h.H[h.cur],ok=legal(hand,h.trick,h.tr),lead=!h.trick.length,anim=lead&&h.last?1300:0;
+  if(ok.length===1&&(!lead||hand.length===1)){h.auto=1;h.dl=now+(lead?1700:900)}else h.dl=now+(lead?15000:10000)+anim}
+ else h.dl=null}
+function step(G,uid,b){const r=applyOp(G,uid,b);if(!r.err&&!r.noop)setTimer(G);return r}
 function views(G){const players=Object.entries(G.P).map(([u,p])=>({u,n:p.n,s:G.seats.indexOf(u)}));const h=G.h;let hp=null;
  if(h){const pt=[0,1].map(t=>h.won[t].reduce((a,c)=>a+pts(c),0)+5*h.tw[t]);
-  hp={id:h.id,ph:h.ph,W:h.W,T:h.T,cnt:h.H.map(x=>x.length),bids:h.bids,passed:h.passed,cur:h.cur,high:h.high,hk:h.hk,bid:h.bid,tr:h.tr,trick:h.trick,last:h.last,tw:h.tw,pt,res:h.res,disc:h.ph==='done'?h.disc:null,at:h.at}}
+  hp={id:h.id,ph:h.ph,W:h.W,T:h.T,cnt:h.H.map(x=>x.length),bids:h.bids,passed:h.passed,cur:h.cur,high:h.high,hk:h.hk,bid:h.bid,tr:h.tr,trick:h.trick,last:h.last,tw:h.tw,pt,res:h.res,dl:h.dl||null,auto:h.auto||0,disc:h.ph==='done'?h.disc:null,at:h.at}}
  const pub={host:G.host,st:G.st,set:G.set,players,seats:G.seats,req:G.req.map(r=>({u:r.u,n:r.n})),sc:G.sc,hist:G.hist,dealer:G.dealer,h:hp,log:G.log.slice(0,15),win:G.win};
  const priv={};for(const u of Object.keys(G.P)){const s=G.seats.indexOf(u);const d={me:G.P[u].n};
   if(h&&s>=0){d.hand=sortHand(h.H[s],h.tr);d.hid=h.id;if(h.ph==='wid'&&s===h.hk)d.wid=h.wid;if(h.ph==='play'&&h.cur===s)d.ok=legal(h.H[s],h.trick,h.tr)}
@@ -130,6 +141,7 @@ Deno.serve(async req=>{
   const {data:ud,error:ue}=await db.auth.getUser(jwt);
   if(ue||!ud||!ud.user)return J({err:'ورود ناموفق بود؛ صفحه را دوباره باز کنید.'},401);
   const uid=ud.user.id;
+  if(body.op==='time')return J({now:Date.now()});
   if(body.op==='create'){const n=nameOk(body.name);if(!n)return J({err:'نام خود را بنویسید.'},400);
    for(let t=0;t<5;t++){const code=roomCode();const G=initG(code,uid,n);if(body.joker)G.set.joker=true;L(G,n+' اتاق را ساخت.');const {pub,priv}=views(G);const ch=diffPriv(G,priv);
     const {error}=await db.from('sh_secret').insert({id:code,g:G,ver:1});if(error)continue;
@@ -141,7 +153,7 @@ Deno.serve(async req=>{
   for(let t=0;t<8;t++){
    const {data:row,error:re}=await db.from('sh_secret').select('g,ver').eq('id',code).maybeSingle();
    if(re)return J({err:re.message},500);if(!row)return J({err:'این اتاق پیدا نشد.'},404);
-   const G=row.g;const r=applyOp(G,uid,body);if(r.err)return J(r,200);
+   const G=row.g;const r=step(G,uid,body);if(r.err)return J(r,200);if(r.noop)return J({noop:1});
    const {pub,priv}=views(G);const ch=diffPriv(G,priv);const ver=row.ver+1;
    const {data:up,error:ee}=await db.from('sh_secret').update({g:G,ver,updated_at:new Date().toISOString()}).eq('id',code).eq('ver',row.ver).select('id');
    if(ee)return J({err:ee.message},500);

@@ -17,7 +17,7 @@
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0}
 body{min-height:100vh;color:var(--ink);font:15px/1.6 Vazirmatn,Tahoma,sans-serif;overflow-x:clip;
- background:
+ background:linear-gradient(rgba(6,14,28,.66),rgba(6,14,28,.8)),url('https://upload.wikimedia.org/wikipedia/commons/thumb/7/71/Ardabil_Carpet.jpg/960px-Ardabil_Carpet.jpg') center/cover,
   radial-gradient(120% 80% at 50% 0%,#14365f 0%,transparent 60%),
   url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80' viewBox='0 0 80 80'%3E%3Cg fill='none' stroke='%23d8b15a' stroke-width='1' opacity='.32'%3E%3Cpath d='M20 20h40v40H20z'/%3E%3Cpath d='M40 11.7 68.3 40 40 68.3 11.7 40z'/%3E%3Cpath d='M0 0l20 20M80 0 60 20M0 80l20-20M80 80 60 60M40 0v11.7M40 80V68.3M0 40h11.7M80 40H68.3'/%3E%3Ccircle cx='40' cy='40' r='7'/%3E%3C/g%3E%3Cg fill='%231fa3a0' opacity='.35'%3E%3Ccircle cx='0' cy='0' r='3'/%3E%3Ccircle cx='80' cy='0' r='3'/%3E%3Ccircle cx='0' cy='80' r='3'/%3E%3Ccircle cx='80' cy='80' r='3'/%3E%3C/g%3E%3C/svg%3E"),
   linear-gradient(var(--lapis),var(--lapis2));background-attachment:fixed}
@@ -73,7 +73,7 @@ header.top{display:flex;align-items:center;justify-content:space-between;gap:8px
 .carpet{position:relative;border-radius:22px;padding:14px;background:
  repeating-linear-gradient(45deg,#d8b15a 0 4px,#0b2140 4px 8px) border-box;box-shadow:0 18px 40px #000b}
 .carpet>.field{position:relative;border-radius:14px;overflow:hidden;background:
- radial-gradient(closest-side,transparent 60%,#0003),
+ radial-gradient(closest-side,rgba(0,0,0,.05) 55%,rgba(0,0,0,.45)),url('https://upload.wikimedia.org/wikipedia/commons/thumb/7/71/Ardabil_Carpet.jpg/960px-Ardabil_Carpet.jpg') center 48%/cover,
  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='46' height='46'%3E%3Cg fill='none' stroke='%23e9c873' stroke-width='1' opacity='.18'%3E%3Cpath d='M23 4c6 7 6 12 0 19-6-7-6-12 0-19zM23 42c6-7 6-12 0-19-6 7-6 12 0 19zM4 23c7-6 12-6 19 0-7 6-12 6-19 0zM42 23c-7-6-12-6-19 0 7 6 12 6 19 0z'/%3E%3C/g%3E%3C/svg%3E"),
  linear-gradient(160deg,var(--rug),var(--rug2));box-shadow:0 0 0 3px #0b2140 inset,0 0 0 6px var(--gold) inset,0 0 0 10px #1fa3a0 inset,0 0 0 12px var(--gold) inset}
 .table{position:relative;height:clamp(330px,62vh,470px)}
@@ -98,7 +98,12 @@ header.top{display:flex;align-items:center;justify-content:space-between;gap:8px
 .trick .card{position:absolute;transform:translate(-50%,-50%);transition:transform .25s}
 .tc0{left:0;top:52px}.tc2{left:0;top:-52px}.tc1{left:58px;top:0}.tc3{left:-58px;top:0}
 .trick .card.win{box-shadow:0 0 0 3px var(--gold2),0 0 16px var(--gold)}
-.trick.old .card{opacity:.75}
+.trick.old .card{transition:transform .55s ease-in,opacity .55s ease-in}
+.trick.old.gone .card{transform:translate(calc(-50% + var(--gx)),calc(-50% + var(--gy))) scale(.35) rotate(8deg);opacity:0}
+.cd{background:var(--gold);color:#2a1b00;border-radius:10px;padding:0 7px;font-weight:800;font-size:12px;min-width:22px;text-align:center}
+.cd:empty{display:none}.cd.low{background:#e0485c;color:#fff;animation:pulse 1s infinite}
+.act .cd{font-size:15px;padding:1px 10px;margin-inline-start:6px}
+.hand .card{touch-action:none}
 .cap{position:absolute;left:50%;transform:translateX(-50%);top:calc(50% + 100px);z-index:4;font-size:12px;background:#000a;border-radius:10px;padding:0 10px;white-space:nowrap}
 .center-msg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:4;text-align:center;font-size:14px;background:#071629d9;border:1px solid var(--gold);border-radius:14px;padding:8px 14px;max-width:70%}
 
@@ -196,7 +201,8 @@ const enD=t=>String(t).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const SY={S:'♠',H:'♥',C:'♣',D:'♦'},SN={S:'پیک',H:'دل',C:'گشنیز',D:'خشت'},RED=s=>s==='H'||s==='D';
 const PEN={3:'دوبل اگر رقیب بیشتر بگیرد',1:'همیشه یک‌برابر',2:'همیشه دوبل'};
-let UID=null,P=null,PV=0,D={},CH=null,ONLINE=new Set();
+let UID=null,P=null,PV=0,D={},CH=null,ONLINE=new Set(),OFF=0;
+const sNow=()=>Date.now()-OFF;
 const C={sel:[],tr:null,pick:null,bidV:null,bidFor:null,played:null,hid:null,lastK:null,winShown:false};
 function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,3500)}
 async function call(o){if(!sb)return{err:'کتابخانهٔ اتصال بارگذاری نشد.'};
@@ -206,7 +212,10 @@ async function call(o){if(!sb)return{err:'کتابخانهٔ اتصال بارگ
 async function act(o){const r=await call(o);if(r.err)toast(r.err);return r}
 function setPub(p){if(!p||(p.v&&p.v<PV))return;PV=p.v||PV;const old=P;P=p;
  if(P.h&&old&&old.h&&P.h.last&&(!old.h.last||old.h.last.k!==P.h.last.k)&&P.h.ph!=='done'){}
- render()}
+ schedTick();render()}
+function schedTick(){clearTimeout(C.tt);const h=P&&P.h;if(!h||!h.dl||P.st!=='play'||!P.players.find(x=>x.u===UID))return;const dl=h.dl;
+ const ms=dl-sNow()+(h.auto?80:250)+Math.random()*(h.auto?150:700);C.tt=setTimeout(async()=>{const r=await call({op:'tick',dl});if(r&&r.noop&&P.h&&P.h.dl===dl)C.tt=setTimeout(()=>schedTick(),900)},Math.max(0,ms))}
+setInterval(()=>{document.querySelectorAll('.cd[data-dl]').forEach(e=>{const dl=+e.dataset.dl;if(!dl){e.textContent='';return}if(e.dataset.auto){e.textContent='⚡';return}const s=Math.max(0,Math.ceil((dl-sNow())/1000));const t=s>0?fa(s):'';if(e.textContent!==t)e.textContent=t;e.classList.toggle('low',s>0&&s<=5)})},250);
 function setPriv(d){D=d||{};render()}
 async function refetch(){if(!sb||!CODE)return;const [a,b]=await Promise.all([sb.from('sh_rooms').select('pub').eq('id',CODE).maybeSingle(),sb.from('sh_priv').select('data').eq('room_id',CODE).eq('uid',UID).maybeSingle()]);
  if(a.data){PV=0;setPub(a.data.pub)}else if(!a.error){$('#app').innerHTML='<div class="panel"><h2>این اتاق پیدا نشد</h2><p class="mute">لینک را دوباره از سازندهٔ اتاق بگیرید.</p><a class="btn" style="display:inline-flex;align-items:center;padding:0 16px;text-decoration:none" href="'+location.pathname+'">ساخت اتاق تازه</a></div>';return}
@@ -274,7 +283,7 @@ function lobby(){const H=isHost(),link=location.origin+location.pathname+'?r='+C
  <div class="share"><div class="code">${CODE}</div><button class="btn tq" id="cp">کپی لینک</button></div>
  <div class="row" style="margin-top:8px"><a class="ghost" style="display:inline-flex;align-items:center;min-height:44px;border-radius:12px;padding:0 14px;text-decoration:none;color:inherit;background:#25d36633;border:1px solid #25d36688" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent('بیا شلم بازی کنیم: '+link)}">ارسال در واتس‌اپ</a>${navigator.share?'<button class="ghost" id="sh">اشتراک‌گذاری…</button>':''}</div></div>
  <div class="panel"><h2>میز و یارها</h2><p class="mute" style="margin-top:0">${H?'برای جابه‌جایی، روی اسم یک نفر بزن و بعد روی جای تازه‌اش. روبه‌رویی‌ها یار هم‌اند.':'سازندهٔ اتاق جاها و یارها را مشخص می‌کند. روبه‌رویی‌ها یار هم‌اند.'}</p>
- <div class="carpet mini"><div class="field" style="position:absolute;inset:10px">${MEDAL}</div>${[0,1,2,3].map(slot).join('')}</div>
+ <div class="carpet mini"><div class="field" style="position:absolute;inset:10px"></div>${[0,1,2,3].map(slot).join('')}</div>
  ${unseated.length?`<div class="mute" style="margin-top:8px">بیرون از میز (تماشاچی):</div><div class="plist">${unseated.map(p=>`<button class="chip ${C.pick===p.u?'on':''}" data-pu="${p.u}" ${H?'':'disabled'}><span class="dot ${online(p.u)?'on':''}"></span>${esc(p.n)}</button>`).join('')}</div>`:''}
  ${H?`<div class="grid2"><button class="btn tq" id="rnd">🎲 یارکشی تصادفی</button><button class="ghost" id="unp" ${C.pick?'':'disabled'}>${C.pick?'بیرون بردن از میز':'انتخاب نشده'}</button></div>`:''}
  <p class="mute" style="font-size:13px;margin:10px 0 0">تیم اول: ${S[0]&&S[2]?esc(tname(0)):'…'} · تیم دوم: ${S[1]&&S[3]?esc(tname(1)):'…'}</p></div>
@@ -303,7 +312,8 @@ function rulesHTML(){const j=P.set.joker;return `<details style="margin-top:8px"
  <li>بالاترین خواننده حاکم است: کارت‌های کف را برمی‌دارد، ${j?'۶':'۴'} کارت می‌خواباند و حکم را انتخاب می‌کند؛ دست اول را خودش شروع می‌کند.</li>
  <li>باید هم‌خال بازی کرد؛ اگر آن خال را نداری، هر کارتی آزاد است.${j?' جوکرها جزو حکم‌اند و از همهٔ حکم‌ها بالاترند (بزرگ از کوچک بالاتر).':''}</li>
  <li>اگر حاکم به خوانده برسد هر تیم امتیاز گرفته‌اش را می‌برد. اگر نرسد، خوانده از حاکم کم می‌شود (${PEN[P.set.pen]}) و تیم مقابل امتیازش را می‌برد. گرفتن همهٔ امتیازها شلم است و دوبرابر حساب می‌شود؛ شلمِ خوانده‌شده‌ای که نرسد همیشه دوبل منفی است.</li>
- <li>نوبت‌ها پادساعتگرد می‌چرخد و پخش‌کننده هر دست عوض می‌شود.</li></ul></details>`}
+ <li>نوبت‌ها پادساعتگرد می‌چرخد و پخش‌کننده هر دست عوض می‌شود.</li>
+ <li>زمان خواندن هر نفر ۱۵ ثانیه است و اگر نخواند، پاس حساب می‌شود. زمان انداختن کارت ۱۰ ثانیه است و نفر اولِ هر دست ۱۵ ثانیه دارد؛ اگر وقت تمام شود، کم‌ارزش‌ترین کارت مجاز خودکار بازی می‌شود. اگر فقط یک کارت مجاز داشته باشید (مثلاً تنها کارتِ خالِ بازی‌شده) یا کارت آخر باشد، خودکار بازی می‌شود.</li></ul></details>`}
 
 function table(){const h=P.h,my=mySeat(),base=my<0?0:my,pos=s=>(s-base+4)%4;if(!h){$('#app').innerHTML='<div class="panel">…</div>';return}
  const S=P.sc,T=P.set.target,phase=h.ph;
@@ -313,11 +323,14 @@ function table(){const h=P.h,my=mySeat(),base=my<0?0:my,pos=s=>(s-base+4)%4;if(!
   const lb=[...h.bids].reverse().find(x=>x[0]===s);let bub='';
   if(phase==='bid'&&lb)bub=lb[1]?`<span class="bub">${fa(lb[1])}</span>`:`<span class="bub pass">پاس</span>`;
   const bd=[];if(P.dealer===s)bd.push('<span>🂠 پخش</span>');if(h.hk===s)bd.push(`<span style="color:var(--gold2)">👑 ${fa(h.bid)}</span>`);
-  return `<div class="ptag pos${p} t${s%2} ${turn?'turn':''}">${p===0?'':`<div class="backs">${'<i></i>'.repeat(Math.min(h.cnt[s],12))}</div>`}<div class="nm"><span class="dot ${online(u)?'on':''}"></span>${esc(pname(s))}${my?' (شما)':''}</div><div class="bd">${bd.join('')}${bub}</div></div>`};
+  return `<div class="ptag pos${p} t${s%2} ${turn?'turn':''}">${p===0?'':`<div class="backs">${'<i></i>'.repeat(Math.min(h.cnt[s],12))}</div>`}<div class="nm"><span class="dot ${online(u)?'on':''}"></span>${esc(pname(s))}${my?' (شما)':''}</div><div class="bd">${bd.join('')}${bub}${turn&&h.dl?`<span class="cd" data-dl="${h.dl}" data-auto="${h.auto?1:''}"></span>`:''}</div></div>`};
+ const lk=h.last?h.id+'-'+h.last.k:null;if(C.seenK===undefined)C.seenK=lk;
+ if(lk&&lk!==C.seenK){C.seenK=lk;C.collUntil=Date.now()+1350;setTimeout(()=>{const t=document.querySelector('.trick.old');if(t)t.classList.add('gone')},650);setTimeout(()=>render(),1420)}
  let mid='';
  if(phase==='play'||phase==='done'){
   if(h.trick.length){mid=`<div class="trick">${h.trick.map(([s,c])=>cardHTML(c,52,'tc'+pos(s))).join('')}</div>`}
-  else if(h.last){mid=`<div class="trick old">${h.last.t.map(([s,c])=>cardHTML(c,52,'tc'+pos(s)+(s===h.last.w?' win':''))).join('')}</div><div class="cap">این دست را ${esc(pname(h.last.w))} برد</div>`}
+  else if(h.last&&Date.now()<C.collUntil){const G=[[0,170],[170,0],[0,-170],[-170,0]][pos(h.last.w)];mid=`<div class="trick old" style="--gx:${G[0]}px;--gy:${G[1]}px">${h.last.t.map(([s,c])=>cardHTML(c,52,'tc'+pos(s)+(s===h.last.w?' win':''))).join('')}</div><div class="cap">این دست را ${esc(pname(h.last.w))} برد</div>`}
+  else if(h.last){mid=phase==='done'?'':`<div class="center-msg" style="font-size:12px">دست قبل را ${esc(pname(h.last.w))} برد</div>`}
   else mid=`<div class="center-msg">${esc(pname(h.hk))} شروع می‌کند</div>`}
  else if(phase==='bid'){mid=`<div class="center-msg">مرحلهٔ خواندن${h.high?`<br><b>بالاترین: ${fa(h.high[1])}</b> · ${esc(pname(h.high[0]))}`:''}<br><span class="mute">نوبت ${esc(pname(h.cur))}</span></div>`}
  else if(phase==='wid'){mid=`<div class="center-msg">${esc(pname(h.hk))} حاکم شد با ${fa(h.bid)}<br><span class="mute">در حال برداشتن کف و انتخاب حکم…</span></div>`}
@@ -325,7 +338,7 @@ function table(){const h=P.h,my=mySeat(),base=my<0?0:my,pos=s=>(s-base+4)%4;if(!
  const lead=S[0]===S[1]?-1:S[0]>S[1]?0:1;
  const tm=t=>`<div class="tm t${t} ${lead===t?'lead':''}"><div class="n">${esc(tname(t))}</div><div class="v ${S[t]<0?'neg':''}">${fa(S[t])}</div><div class="hp mute">${phase==='play'||phase==='done'?'این دست: '+fa(h.pt[t])+' · '+fa(h.tw[t])+' دست':'تا '+fa(T)}</div></div>`;
  let html=reqHTML()+`<div class="score">${tm(0)}<div class="mid-info">${h.hk!=null?`حاکم<b>${esc(pname(h.hk))}</b>${fa(h.bid)} · حکم ${tr}`:`دست ${fa(P.hist.length+1)}<br>${h.T===200?'با جوکر':'بدون جوکر'}`}</div>${tm(1)}</div>
- <div class="carpet"><div class="field"><div class="table" id="tbl">${MEDAL}${[0,1,2,3].map(tag).join('')}${mid}</div></div></div>`;
+ <div class="carpet"><div class="field"><div class="table" id="tbl">${[0,1,2,3].map(tag).join('')}${mid}</div></div></div>`;
  // my hand
  if(my>=0&&D.hand&&D.hid===h.id){const hand=D.hand,n=hand.length,vw=(document.querySelector('.wrap')||document.body).clientWidth-Math.max(20,window.innerWidth*0.06)-12,w=Math.max(40,Math.min(64,vw/(n*0.62+0.5))),stepPx=Math.min(w*0.98,(vw-w)/Math.max(1,n-1));
   const ok=phase==='play'&&h.cur===my&&D.ok?new Set(D.ok):null,wd=new Set(D.wid||[]);
@@ -340,14 +353,14 @@ function table(){const h=P.h,my=mySeat(),base=my<0?0:my,pos=s=>(s-base+4)%4;if(!
  bindTable(h,my)}
 function actionHTML(h,my){const ph=h.ph;
  if(ph==='bid'&&h.cur===my){const min=h.high?h.high[1]+5:100;if(C.bidFor!==h.bids.length){C.bidFor=h.bids.length;C.bidV=min}C.bidV=Math.max(min,Math.min(h.T,C.bidV||min));
-  return `<div class="act"><b>نوبت شماست که بخوانید</b><span class="mute"> · ${h.high?'بالاترین تا حالا '+fa(h.high[1]):'هنوز کسی نخوانده'}</span>
+  return `<div class="act"><b>نوبت شماست که بخوانید</b><span class="cd" data-dl="${h.dl||''}"></span><span class="mute"> · ${h.high?'بالاترین تا حالا '+fa(h.high[1]):'هنوز کسی نخوانده'}</span>
   ${min<=h.T?`<div class="step" style="margin-top:8px"><button id="bm">−</button><output id="bv">${fa(C.bidV)}</output><button id="bp">+</button></div>
   <div class="grid2"><button class="btn" id="bd">بخوان ${fa(C.bidV)}</button><button class="ghost" id="bpass">پاس</button></div>
   <button class="ghost" id="bsh" style="width:100%;margin-top:8px">شلم! (${fa(h.T)})</button>`:'<button class="ghost" id="bpass" style="width:100%;margin-top:8px">پاس</button>'}</div>`}
  if(ph==='wid'&&h.hk===my){const W=h.W;return `<div class="act"><b>شما حاکم شدید با ${fa(h.bid)}</b><p class="mute" style="margin:4px 0">کارت‌های کف (نقطهٔ فیروزه‌ای) به دستتان اضافه شد. ${fa(W)} کارت برای خواباندن انتخاب کنید (${fa(C.sel.length)} از ${fa(W)}) و حکم را بزنید.</p>
   <div class="suits">${['S','H','C','D'].map(s=>`<button class="${RED(s)?'r':''} ${C.tr===s?'on':''}" data-tr="${s}" aria-label="${SN[s]}">${SY[s]}</button>`).join('')}</div>
   <button class="btn red" id="dsc" style="width:100%;margin-top:10px;min-height:50px" ${C.sel.length===W&&C.tr?'':'disabled'}>خواباندن و شروع بازی${C.tr?' · حکم '+SN[C.tr]:''}</button></div>`}
- if(ph==='play'&&h.cur===my)return `<div class="act" style="text-align:center"><b>نوبت شماست.</b> <span class="mute">روی کارت بزنید، بعد دوباره بزنید تا بازی شود.</span></div>`;
+ if(ph==='play'&&h.cur===my)return h.auto?`<div class="act" style="text-align:center"><b>فقط یک کارت مجاز دارید؛</b> <span class="mute">خودکار بازی می‌شود…</span></div>`:`<div class="act" style="text-align:center"><b>نوبت شماست.</b><span class="cd" data-dl="${h.dl||''}"></span><br><span class="mute">کارت را به بالا بکشید، یا دو بار رویش بزنید.</span></div>`;
  if(ph==='done'){const r=h.res,ht=h.hk%2,ok=r.tak>=h.bid;
   return `<div class="act res"><div class="big">${r.tak===h.T?'شلم! 🎉':ok?'حاکم به خوانده رسید':'حاکم نرسید'}</div>
   <p style="margin:4px 0">${esc(tname(ht))} با خواندن ${fa(h.bid)}، <b>${fa(r.tak)}</b> گرفتند · ${esc(tname(1-ht))}: <b>${fa(r.opp)}</b></p>
@@ -369,9 +382,15 @@ function bindTable(h,my){
  if(q('restart'))q('restart').onclick=()=>{if(confirm('امتیازها صفر شود و بازی از اول شروع شود؟'))act({op:'start'})};
  const hand=q('hand');if(hand)hand.onclick=e=>{const el=e.target.closest('.card');if(!el)return;const c=el.dataset.c;
   if(h.ph==='wid'&&h.hk===my){const i=C.sel.indexOf(c);if(i>=0)C.sel.splice(i,1);else if(C.sel.length<h.W)C.sel.push(c);else toast('فقط '+fa(h.W)+' کارت؛ اول یکی را بردارید.');render();return}
-  if(h.ph==='play'&&h.cur===my){if(el.classList.contains('no')){toast('باید هم‌خال بازی کنید.');return}
-   if(C.played===c){C.played=null;flyCard(el);act({op:'play',c})}else{C.played=c;render()}}}
+  if(Date.now()-(C.swAt||0)<450)return;
+  if(h.ph==='play'){if(h.cur!==my){toast('هنوز نوبت شما نیست.');return}if(el.classList.contains('no')){toast('باید هم‌خال بازی کنید.');return}
+   if(C.played===c)playCard(el,c);else{C.played=c;render()}}}
+ if(hand&&h.ph==='play'){hand.onpointerdown=e=>{const el=e.target.closest('.card');if(!el)return;C.sw={el,c:el.dataset.c,x:e.clientX,y:e.clientY,done:0};try{el.setPointerCapture(e.pointerId)}catch(_){}};
+  hand.onpointermove=e=>{const w=C.sw;if(!w||w.done)return;const dy=e.clientY-w.y;if(dy<-6)w.el.style.transform='translateY('+Math.max(dy,-70)+'px)';
+   if(dy<-45&&Math.abs(e.clientX-w.x)<70){w.done=1;C.swAt=Date.now();if(h.cur!==my){toast('هنوز نوبت شما نیست.');w.el.style.transform='';return}if(w.el.classList.contains('no')){toast('باید هم‌خال بازی کنید.');w.el.style.transform='';return}playCard(w.el,w.c)}};
+  hand.onpointerup=hand.onpointercancel=()=>{const w=C.sw;C.sw=null;if(w&&!w.done)w.el.style.transform=''}}
  if(P.win!=null&&!C.winShown){C.winShown=true;winOverlay()}}
+function playCard(el,c){if(C.busy===c)return;C.busy=c;C.played=null;flyCard(el);el.style.visibility='hidden';act({op:'play',c}).then(r=>{C.busy=null;if(r.err){el.style.visibility='';render()}})}
 function flyCard(el){const r=el.getBoundingClientRect(),t=document.getElementById('tbl');if(!t)return;const tr=t.getBoundingClientRect();const f=document.createElement('div');f.className='fly';f.innerHTML=el.outerHTML;f.firstChild.style.margin='0';f.style.width=r.width+'px';f.style.height=r.height+'px';f.style.left=r.left+'px';f.style.top=r.top+'px';document.body.appendChild(f);
  requestAnimationFrame(()=>{f.style.transform=`translate(${tr.left+tr.width/2-r.left-r.width/2}px,${tr.top+tr.height/2+30-r.top-r.height/2}px) scale(.85)`;f.style.opacity='.2'});setTimeout(()=>f.remove(),600)}
 function dealFly(){const t=document.getElementById('tbl');if(!t)return;const tr=t.getBoundingClientRect(),cx=tr.left+tr.width/2,cy=tr.top+tr.height/2;
@@ -392,7 +411,7 @@ let rt=null;window.addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout
  if(!sb){$('#app').innerHTML='<div class="panel"><h2>اتصال برقرار نشد</h2><p class="mute">کتابخانهٔ اتصال بارگذاری نشد؛ صفحه را دوباره باز کنید.</p></div>';return}
  let {data:{session}}=await sb.auth.getSession();
  if(!session){const {data,error}=await sb.auth.signInAnonymously();if(error||!data.session){$('#app').innerHTML='<div class="panel"><h2>ورود ناموفق بود</h2><p class="mute">اتصال اینترنت را بررسی کنید و صفحه را دوباره باز کنید.</p></div>';return}session=data.session}
- UID=session.user.id;$('#pill').textContent='متصل';$('#pill').className='pill on';
+ UID=session.user.id;{const t0=Date.now();call({op:'time'}).then(r=>{if(r&&r.now)OFF=(t0+Date.now())/2-r.now})}$('#pill').textContent='متصل';$('#pill').className='pill on';
  if(!CODE){home();return}
  CH=sb.channel('sh-'+CODE,{config:{presence:{key:UID}}})
   .on('postgres_changes',{event:'*',schema:'public',table:'sh_rooms',filter:'id=eq.'+CODE},p=>{if(p.new&&p.new.pub)setPub(p.new.pub)})
