@@ -24,6 +24,7 @@ button,input,select{font:inherit;color:inherit}
 .wrap{max-width:720px;margin:0 auto;padding:0 14px 60px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .qm{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:6;width:min(74%,300px);background:var(--g1);color:var(--ink);border:2px solid var(--acc);border-radius:18px;padding:10px;display:flex;flex-direction:column;gap:8px;box-shadow:0 10px 30px #0008}.qm b{text-align:center;font-size:17px}.qm .btn{min-height:50px;font-size:17px;font-weight:800}.nrow{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}.nrow b{flex:1;font-size:16px}.nrow select{width:84px;min-height:46px;font-size:18px;font-weight:800;text-align:center}.hsmall{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.tml2{display:flex;flex-direction:column;gap:6px;margin-top:8px}.tmr2{border:1px solid var(--line);border-radius:12px;background:var(--bg3);overflow:hidden}.tmr2.open{border-color:var(--acc)}.tmr2.out{opacity:.55}.tmrb{display:flex;align-items:center;gap:8px;width:100%;min-height:48px;padding:6px 10px;background:none;border:0;color:var(--ink);font:inherit;text-align:right;cursor:pointer}.tmnm{flex:none;font-weight:800;font-size:15px;padding:2px 10px;border-radius:10px;background:var(--bg);max-width:42%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tmsum{flex:1;min-width:0;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tmar{flex:none;color:var(--mute);font-size:12px}.tmsub{padding:4px 10px 8px;border-top:1px dashed var(--line)}.tmsc{min-height:42px;font-size:15px}.tmr2 .tmpl{padding:0 10px 8px;text-align:right}
 </style>
 </head>
 <body>
@@ -413,7 +414,7 @@ function tmapHTML(){const S=C.st,n=S.n.length,d=tmGet(),cur=S.ph.k||0,view=cur,r
  const tall=n>12,VH=tall?100*4.4/3:100;ord.forEach((i,pos)=>{const a=(-90+360*pos/n)*Math.PI/180;P[i]=[50+43*Math.cos(a),(50+(tall?45:43)*Math.sin(a))*VH/100]});
  const sw=n<=7?0.7:n<=10?0.55:n<=13?0.42:0.34,hs=n<=7?2.2:n<=10?1.9:n<=13?1.6:1.4,gap=n<=10?7.5:6;
  const days=Object.keys(d.days).map(Number).sort((a,b)=>a-b);
- let h=`<div class='row' style='justify-content:space-between;align-items:center'><h2 style='margin:0 0 4px;font-size:16px'>🎯 نقشهٔ تارگت من</h2><button class='btn ghost sm' id='tmHide'>🙈 مخفی کن</button></div>`;
+ let h=tmHead(false);
  h+=`<div class='chips tmmodes'>`+Object.keys(TMT).map(k=>`<button class='chip${mode===k?' on':''}' data-tmm='${k}'>${TMT[k][0]}</button>`).join('')+`<button class='chip tmbk${C.tmBack?' on':''}' data-tmback='1'>🔁 تارگت بک</button><button class='chip${mode==='l'?' on':''}' data-tmm='l'>🏷️ اسامی</button></div>`;
  let svg=`<svg viewBox='0 0 100 ${VH.toFixed(1)}' class='tmsvg'>`,hit='';
  const tri=(x,y,ang,col,z)=>{z=z||hs;const p=[[x+Math.cos(ang)*z,y+Math.sin(ang)*z],[x+Math.cos(ang+2.5)*z,y+Math.sin(ang+2.5)*z],[x+Math.cos(ang-2.5)*z,y+Math.sin(ang-2.5)*z]];return `<polygon points='${p.map(q=>q[0].toFixed(1)+','+q[1].toFixed(1)).join(' ')}' fill='${col}'/>`};
@@ -433,9 +434,31 @@ function tmapHTML(){const S=C.st,n=S.n.length,d=tmGet(),cur=S.ph.k||0,view=cur,r
  if(!ro&&C.tmLast&&C.tmLast.g===S.g&&C.tmSelA==null)h+=`<div class='row' style='justify-content:center;margin:6px 0'><button class='btn sm' id='tmNoteLast'>📝 ثبت در یادداشت: ${esc(C.tmLast.txt)}</button></div>`;
  h+=`<div class='chips tmleg'>`+Object.keys(TMT).map(k=>`<span><i style='background:${TMT[k][1]}'></i>${TMT[k][0].replace(/^\S+\s/,'')}</span>`).join('')+`<span><b style='color:var(--red)'>●</b> تارگت فعال</span><span><b style='color:#f97316'>●</b> پیگیری‌نشده</span></div>`;
  return h}
+function tmAdd(a,i){const S=C.st,d=tmGet(),cur=S.ph.k||0,D=d.days[cur],mode=C.tmMode&&C.tmMode!=='l'?C.tmMode:'t';if(a===i)return;
+ let j=D.a.findIndex(x=>x[0]===a&&x[1]===i);if(j<0)j=D.a.findIndex(x=>x[3]&&x[0]===i&&x[1]===a);let cnt=1,mu=C.tmBack?1:0,old='t';if(j>=0){const x=D.a[j];old=x[2];x[2]=mode;x[3]=(x[3]||mu)?1:0;mu=x[3];cnt=x[4]=Math.min(10,(+x[4]||1)+1)}else{D.a.push([a,i,mode,mu,1]);j=D.a.length-1}
+ if(mode==='b'&&mu&&old!=='b')C.tmAsk={g:S.g,k:cur,j,o:old};
+ tmSave(d);C.tmLast={g:S.g,txt:tmLine(a,i,mode,mu)+(cnt>1?' ×'+fa(cnt):'')};if(cnt>1)toast('دوباره زد؛ پررنگ‌تر شد ('+fa(cnt)+' بار)');else toast('ثبت شد: '+tmLine(a,i,mode,mu));tmapRender()}
+function tmHead(list){return `<div class='row' style='justify-content:space-between;align-items:center;gap:6px'><h2 style='margin:0 0 4px;font-size:16px'>🎯 نقشهٔ تارگت من</h2><div class='row' style='gap:6px;flex-wrap:nowrap'>${list?`<button class='btn ghost sm' id='tmViewM'>🗺️ نقشه</button>`:`<button class='btn ghost sm' id='tmViewL'>📋 لیستی</button>`}<button class='btn ghost sm' id='tmHide'>🙈 مخفی</button></div></div>`}
+function tmListHTML(){const S=C.st,d=tmGet(),cur=S.ph.k||0,days=Object.keys(d.days).map(Number).sort((a,b)=>a-b);let v=C.tmDay;if(v==null||!d.days[v])v=cur;const ro=v!==cur,D=d.days[v],arr=D.a,lab=D.l||{},ord=order(),mode=C.tmMode&&C.tmMode!=='l'?C.tmMode:'t';
+ const dl=k=>k?'روز و شب '+ordn(k):'معارفه',N=i=>esc(S.n[i]!=null?S.n[i]:'?');
+ let h=tmHead(true);
+ h+=`<div class='chips' style='gap:4px;margin:4px 0 8px'>`+days.map(k=>`<button class='chip${k===v?' on':''}' data-tmday='${k}'>${dl(k)}${k===cur?' (الان)':''}</button>`).join('')+`</div>`;
+ if(ro)h+=`<p class='mute' style='margin:0 0 6px'>این‌ها تارگت‌های ${dl(v)} است و فقط برای دیدن است. برای ثبت، «${dl(cur)} (الان)» را بزنید.</p>`;
+ else h+=`<p class='mute' style='margin:0 0 4px'>۱. اسم کسی که تارگت زد را بزنید. ۲. نوع را انتخاب کنید. ۳. از زیرشاخه، اسم کسانی را که به آن‌ها زد بزنید.</p><div class='chips tmmodes'>`+Object.keys(TMT).map(k=>`<button class='chip${mode===k?' on':''}' data-tmm='${k}'>${TMT[k][0]}</button>`).join('')+`<button class='chip tmbk${C.tmBack?' on':''}' data-tmback='1'>🔁 تارگت بک</button></div>`;
+ if(!ro&&C.tmAsk&&arr[C.tmAsk.j]){const [a,b]=arr[C.tmAsk.j],O=TMT[C.tmAsk.o]||TMT.t;h+=`<div class='tmpop' style='position:static;transform:none;width:auto;max-height:none;margin:6px 0'><b>↩️ کدام طرف دنده عقب گرفت؟</b><div class='mute' style='margin:2px 0 4px'>طرف دیگر: ${O[0]}</div><div class='chips'><button class='chip' data-tmbk='0'>${N(a)}</button><button class='chip' data-tmbk='1'>${N(b)}</button><button class='chip' data-tmbk='2'>هر دو</button></div></div>`}
+ const rel=i=>arr.map((x,j)=>[x,j]).filter(([x])=>x[0]===i||(x[3]&&x[1]===i));
+ h+=`<div class='tml2'>`+ord.map(i=>{const R0=rel(i),inc=arr.filter(x=>x[1]===i&&!x[3]),L=lab[i]||{},c=TML[L.c],open=C.tmLi===i;
+  const sum=R0.map(([x])=>{const o=x[0]===i?x[1]:x[0],T=TMT[x[2]];return `<span style='color:${T[1]};font-weight:800'>●</span>${N(o)}${x[3]?' ⇄':''}${(+x[4]||1)>1?' ×'+fa(+x[4]):''}`}).join('، ');
+  let r=`<div class='tmr2${open?' open':''}${S.o[i]?' out':''}'><button class='tmrb' data-tmli='${i}'><span class='tmnm'${c?` style='background:${c[1]};color:${c[2]}'`:''}>${L.x?'🪓':''}${N(i)}</span><span class='tmsum'>${sum||'<span class="mute">—</span>'}</span><span class='tmar'>${open?'▲':'▼'}</span></button>`;
+  if(open){if(!ro){r+=`<div class='tmsub'><div class='mute' style='font-size:13px;margin-bottom:4px'>${N(i)} ${C.tmBack?'⇄':'←'} با «${TMT[mode][0]}» به چه کسی؟</div><div class='chips' style='gap:6px'>`+ord.filter(j=>j!==i).map(j=>{const e=arr.find(x=>(x[0]===i&&x[1]===j)||(x[3]&&x[0]===j&&x[1]===i));return `<button class='chip tmsc' data-tmsub='${j}'${e?` style='border-color:${TMT[e[2]][1]};box-shadow:inset 0 0 0 2px ${TMT[e[2]][1]}'`:''}>${N(j)}${e?' '+TMT[e[2]][0].split(' ')[0]+((+e[4]||1)>1?'×'+fa(+e[4]):''):''}</button>`}).join('')+`</div></div>`}
+   if(R0.length)r+=`<div class='tmpl' style='font-size:14px'>`+R0.map(([x,j])=>`<div><span style='color:${TMT[x[2]][1]}'>●</span> <span style='flex:1'>${esc(tmLine(x[0],x[1],x[2],x[3]))}${(+x[4]||1)>1?' ×'+fa(+x[4]):''}</span>${ro?'':`<button class='btn ghost sm' data-tmdel='${j}'>🗑️</button>`}</div>`).join('')+`</div>`;
+   if(inc.length)r+=`<div class='mute' style='font-size:13px;margin-top:4px'>به ${N(i)} زده‌اند: `+inc.map(x=>`<span style='color:${TMT[x[2]][1]}'>●</span>${N(x[0])}`).join('، ')+`</div>`}
+  return r+`</div>`}).join('')+`</div>`;
+ if(!ro&&C.tmLast&&C.tmLast.g===S.g)h+=`<div class='row' style='justify-content:center;margin:6px 0'><button class='btn sm' id='tmNoteLast'>📝 ثبت در یادداشت: ${esc(C.tmLast.txt)}</button></div>`;
+ return h}
 function tmapRender(){const S=C.st,mi=me();let el=document.getElementById('s-tmap');if(!el){el=document.createElement('section');el.className='panel';el.id='s-tmap';el.hidden=true;document.body.appendChild(el)}
  const on=!!(S&&S.ph&&S.ph.t!=='end'&&mi>=0&&!S.o[mi]);const anchor=document.getElementById('s-chat'),sb=anchor&&anchor.nextElementSibling&&anchor.nextElementSibling.tagName==='BUTTON'?anchor.nextElementSibling:anchor;const nt=document.getElementById('s-notes');const af=(anchor&&!anchor.hidden)||(sb&&sb!==anchor&&sb.style.display!=='none')?sb:nt;if(af&&af.nextElementSibling!==el)af.after(el);
- if(!on){el.hidden=true;return}el.hidden=false;const h=LS.get('mafia-tm-hide')?`<button class='btn ghost sm' id='tmShow'>🎯 نشان دادن نقشهٔ تارگت</button>`:tmapHTML();if(C.tmSig!==h){C.tmSig=h;el.innerHTML=h}}
+ if(!on){el.hidden=true;return}el.hidden=false;const h=LS.get('mafia-tm-hide')?`<button class='btn ghost sm' id='tmShow'>🎯 نشان دادن نقشهٔ تارگت</button>`:(LS.get('mafia-tm-view')==='list'?tmListHTML():tmapHTML());if(C.tmSig!==h){C.tmSig=h;el.innerHTML=h}}
 function tmTap(i){const S=C.st,d=tmGet(),cur=S.ph.k||0,D=d.days[cur],mode=C.tmMode&&C.tmMode!=='l'?C.tmMode:'t';C.tmSelA=null;C.tmAsk=null;if(C.tmLP){C.tmLP=0;return}if(C.tmMode==='l'){C.tmFrom=null;C.tmSelL=C.tmSelL===i?null:i;return tmapRender()}if(C.tmSelL!=null){C.tmSelL=null;return tmapRender()}
  if(C.tmFrom==null){C.tmFrom=i;return tmapRender()}const a=C.tmFrom;C.tmFrom=null;if(a===i)return tmapRender();
  let j=D.a.findIndex(x=>x[0]===a&&x[1]===i);if(j<0)j=D.a.findIndex(x=>x[3]&&x[0]===i&&x[1]===a);let cnt=1,mu=C.tmBack?1:0,old='t';if(j>=0){const x=D.a[j];old=x[2];x[2]=mode;x[3]=(x[3]||mu)?1:0;mu=x[3];cnt=x[4]=Math.min(10,(+x[4]||1)+1)}else{D.a.push([a,i,mode,mu,1]);j=D.a.length-1}
@@ -685,6 +708,10 @@ document.addEventListener('click',e=>{if(e.target.id==='sheet'){C.sheet='';retur
  if(t.dataset.su!=null||t.dataset.sd!=null){const o=order().slice(),p=+(t.dataset.su??t.dataset.sd),q=t.dataset.su!=null?p-1:p+1;if(q>=0&&q<o.length){[o[p],o[q]]=[o[q],o[p]];C.ord={g:C.st.g,o};LS.set('mafia-ord',C.ord)}return render()}
  if(t.id==='doneTalk'){t.classList.add('wait');act({op:'done'});return}
  if(t.id==='lockv'&&S&&S.vr){return setVote(myVotes(),true)}
+ if(t.id==='tmViewL'||t.id==='tmViewM'){LS.set('mafia-tm-view',t.id==='tmViewL'?'list':'map');C.tmFrom=null;C.tmSelL=null;C.tmSelA=null;return tmapRender()}
+ if(t.dataset.tmday!=null){C.tmDay=+t.dataset.tmday;return tmapRender()}
+ if(t.dataset.tmli!=null){const i=+t.dataset.tmli;C.tmLi=C.tmLi===i?null:i;return tmapRender()}
+ if(t.dataset.tmsub!=null&&C.tmLi!=null){tmAdd(C.tmLi,+t.dataset.tmsub);return}
  if(t.id==='tmHide'){LS.set('mafia-tm-hide',1);return tmapRender()}if(t.id==='tmShow'){LS.set('mafia-tm-hide',0);return tmapRender()}
  if(t.id==='iqX'){C.iqX=C.st&&C.st.iqr;return iqPopRender()}
  if(t.dataset.qt!=null){C.qm=-1;hop({id:'tapTalk',sel:+t.dataset.qt});return render()}
