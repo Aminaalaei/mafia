@@ -283,6 +283,7 @@ function cowboy(x,f,c){return `<g transform='translate(${x},40) scale(${f},1)'><
   h+='<button class="'+cls.join(' ')+'" data-seat="'+i+'" data-pos="'+pos+'" style="left:'+x.toFixed(2)+'%;top:'+y.toFixed(2)+'%">'+'<span class="av">'+esc([...S.n[i]][0]||'?')+(S.sl[i]&&!S.o[i]?'<span class="mu">سکوت</span>':'')+(voting&&cnt[i]?'<span class="vc">'+fa(cnt[i])+'</span>':'')+(S.ph.t==='day'&&!S.o[i]&&S.sk&&S.sk[i]?'<span class="tk">✓</span>':'')+(S.ph.s==='iq'&&!S.o[i]?(()=>{const q=(PUBX&&PUBX.iqv)||{y:[],n:[]};return '<span class="iqb'+(q.y.includes(i)||q.n.includes(i)?' dn':'')+'">'+(q.y.includes(i)?'👍':q.n.includes(i)?'👎':'استعلام؟')+'</span>'})():'')+'</span><span class="nm">'+esc(S.n[i])+'</span>'+gRole(i)+'<span class="sub">'+(S.o[i]?esc(S.c[i]):cardsMini(S.cd[i]))+'</span></button>'}
  const TM={talk:S.ph.s==='def'?'در حال دفاع':'در حال صحبت',grace:'وقت اضافه',chal:'وقت چالش'},who=S.sp>=0?'<span class="wl">'+(TM[S.tmd]||'نوبت')+'</span><span class="spn">'+esc(S.n[S.sp])+'</span>':S.ph.t==='night'?'چشم‌ها بسته':'';
  h+='<div class="center'+(S.sp>=0?' hasp':'')+'">'+(S.ph.t==='night'?MOON:SUN)+'<div class="ph">'+pn(S.ph)+'</div><div class="stp">'+(S.ph.s==='N'?'اقدامات شب':STEP[S.ph.s]||'')+'</div><div class="tmr" id="tmr"></div><div class="who">'+who+'</div></div></div>';
+ if(isHost&&S.ph.t!=='end')h+='<p class="mute" style="text-align:center;margin:-18px 0 8px;font-size:13px">↔️ برای تغییر ترتیب نوبت صحبت، اسم‌ها را بکشید و رها کنید.</p>';
  if(S.o.some(x=>x))h+='<div class="legend"><span><i class="lg1">✕</i> خارج، قابل برگشت با کنستانتین</span><span><i class="lg2">✕</i> خارج، بدون برگشت</span></div>';
  return h}
 function promptHTML(pr){if(pr.lk&&pr.done){const s=C.sel[pr.id];return `<div class='pr'><h3>🤝 کیاس</h3><div class='ok'>دست دادی${s&&s.t!=null?' با '+esc(C.st.n[s.t]):''} ✓ دیگر قابل تغییر نیست. منتظر بقیه بمان.</div></div>`}const sel=C.sel[pr.id]||{};let h='<div class="pr"><h3>'+esc(pr.ti)+'</h3>';
@@ -457,7 +458,7 @@ function chatRender(){const tc=C.tc,S=C.st,el=$('#s-chat'),mi=me();{const avail=
 function tmr0(){const el=document.getElementById('tmr');if(!el||!C.st)return;const l=leftNow();el.textContent=C.st.tm&&(C.st.tm.d>0)?mmss(l):'';el.classList.toggle('low',l>0&&l<=10000)}
 
 
-function order(){const S=C.st,n=S.n.length,o=C.ord&&C.ord.g===S.g?C.ord.o:null;if(Array.isArray(o)&&o.length===n&&new Set(o).size===n&&o.every(x=>Number.isInteger(x)&&x>=0&&x<n))return o;return S.n.map((x,i)=>i)}
+function order(){const S=C.st,n=S.n.length,ok=o=>Array.isArray(o)&&o.length===n&&new Set(o).size===n&&o.every(x=>Number.isInteger(x)&&x>=0&&x<n);if(ok(S.seat))return S.seat;const o=C.ord&&C.ord.g===S.g?C.ord.o:null;if(Array.isArray(o)&&o.length===n&&new Set(o).size===n&&o.every(x=>Number.isInteger(x)&&x>=0&&x<n))return o;return S.n.map((x,i)=>i)}
 const cardsMini=c=>'<span class="cm" aria-label="کارت‌ها"><i style="background:#f2c230"'+(c>=1?' class="on"':'')+'></i><i style="background:#111"'+(c>=2?' class="on"':'')+'></i></span>';
 function dayMsgs(){const S=C.st,mi=me(),pv=C.pv,L=[];if(!S||!S.ph)return L;
  const A=(S.ann||[]).slice();
@@ -606,14 +607,15 @@ function lobbyCircleHTML(seats){const n=seats.length;if(!n)return '<p class="mut
  return h+'<div class="center">'+SUN+'<div class="ph">چیدمان میز</div><div class="stp">بکشید و رها کنید</div></div></div>'}
 async function moveLobby(from,to){if(!H||from===to)return;const s=H.seats.slice(),[x]=s.splice(from,1);s.splice(to,0,x);H.seats=s;render();
  if(from<to)for(let i=from;i<to;i++){const r=await hop({id:'dn',i});if(r.err)break}else for(let i=from;i>to;i--){const r=await hop({id:'up',i});if(r.err)break}}
+function moveGame(from,to){if(from===to||!C.st)return;const o=order().slice(),[x]=o.splice(from,1);o.splice(to,0,x);C.st.seat=o;render();hop({id:'seatMv',from,to})}
 function moveMine(from,to){if(from===to)return;const o=order().slice(),[x]=o.splice(from,1);o.splice(to,0,x);C.ord={g:C.st.g,o};LS.set('mafia-ord',C.ord);render()}
 let DR=null;
 document.addEventListener('pointerdown',e=>{const n=e.target.closest&&e.target.closest('[data-tmn]');if(!n)return;clearTimeout(C.tmLT);const i=+n.dataset.tmn,x0=e.clientX,y0=e.clientY;const cl=ev=>{if(ev.type!=='pointermove'||Math.hypot(ev.clientX-x0,ev.clientY-y0)>10){clearTimeout(C.tmLT);document.removeEventListener('pointermove',cl);document.removeEventListener('pointerup',cl);document.removeEventListener('pointercancel',cl)}};C.tmLT=setTimeout(()=>{cl({type:'x'});C.tmLP=1;setTimeout(()=>{C.tmLP=0},900);C.tmFrom=null;C.tmSelA=null;C.tmSelL=i;try{navigator.vibrate&&navigator.vibrate(20)}catch(_){}tmapRender()},450);document.addEventListener('pointermove',cl);document.addEventListener('pointerup',cl);document.addEventListener('pointercancel',cl)});document.addEventListener('contextmenu',e=>{if(e.target.closest&&e.target.closest('.tmwrap'))e.preventDefault()});
-document.addEventListener('pointerdown',e=>{const b=e.target.closest('.seat');if(!b||b.dataset.pos==null)return;const box=b.closest('.circle');if(!box)return;if(box.dataset.kind==='lobby'&&!isHost)return;DR={b,box,x:e.clientX,y:e.clientY,moved:false,from:+b.dataset.pos}});
+document.addEventListener('pointerdown',e=>{const b=e.target.closest('.seat');if(!b||b.dataset.pos==null)return;const box=b.closest('.circle');if(!box)return;if(!isHost)return;DR={b,box,x:e.clientX,y:e.clientY,moved:false,from:+b.dataset.pos}});
 document.addEventListener('pointermove',e=>{if(!DR)return;const dx=e.clientX-DR.x,dy=e.clientY-DR.y;if(!DR.moved&&Math.hypot(dx,dy)<10)return;if(!DR.moved){DR.moved=true;DR.b.classList.add('drag')}DR.b.style.transform='translate(calc(-50% + '+dx+'px),calc(-50% + '+dy+'px))';e.preventDefault()},{passive:false});
 function endDrag(e,cancel){if(!DR)return;const d=DR;DR=null;if(!d.moved)return;C.justDragged=Date.now();d.b.classList.remove('drag');d.b.style.transform='';if(cancel)return;
  let best=-1,bd=1e9;for(const s of d.box.querySelectorAll('.seat')){if(s===d.b)continue;const r=s.getBoundingClientRect(),dd=Math.hypot(r.left+r.width/2-e.clientX,r.top+r.height/2-e.clientY);if(dd<bd){bd=dd;best=+s.dataset.pos}}
- if(best<0||bd>90)return;if(d.box.dataset.kind==='lobby')moveLobby(d.from,best);else moveMine(d.from,best)}
+ if(best<0||bd>90)return;if(d.box.dataset.kind==='lobby')moveLobby(d.from,best);else moveGame(d.from,best)}
 document.addEventListener('pointerup',e=>endDrag(e,false));document.addEventListener('pointercancel',e=>endDrag(e,true));
 function hostClick(t){const id=t.id,d=t.dataset;
  if(id==='copyLink'){try{navigator.clipboard.writeText(roomLink()).then(()=>toast('لینک کپی شد.'),()=>toast('کپی نشد؛ لینک را نگه دارید و دستی کپی کنید.'))}catch(e){toast('کپی نشد؛ لینک را دستی کپی کنید.')}return}
