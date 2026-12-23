@@ -31,6 +31,7 @@ button,input,select{font:inherit;color:inherit}
 .vxon{background:#1f9d5c!important;color:#fff!important}.seat.vxs{filter:drop-shadow(0 0 7px #1fd97a) drop-shadow(0 0 3px #1fd97a)}
 #vxpop{position:fixed;inset:0;background:#000a;z-index:997;display:flex;align-items:center;justify-content:center;padding:18px}#vxpop .popc{background:#1f2747;color:#fff;border:2px solid var(--acc);border-radius:18px;padding:18px;max-width:420px;width:100%;text-align:center}
 .seat .cqb{position:absolute;top:-10px;inset-inline-end:-12px;background:#ff9d2e;color:#241800;border-radius:99px;padding:1px 6px;font-size:13px;font-weight:900;white-space:nowrap;z-index:4;box-shadow:0 2px 6px #0006;border:2px solid #fff}
+.seat .xqb{top:auto;bottom:-4px;inset-inline-end:-14px;background:#b9f3d0}
 </style>
 </head>
 <body>
@@ -290,7 +291,7 @@ function cowboy(x,f,c){return `<g transform='translate(${x},40) scale(${f},1)'><
  const ord=order();for(let pos=0;pos<n;pos++){const i=ord[pos],a=(-90+360*pos/n)*Math.PI/180,x=50+43*Math.cos(a),y=50+(tall?45:43)*Math.sin(a);
   const cls=['seat'];if(S.o[i])cls.push('out');if(i===mi)cls.push('me');if(i===S.sp)cls.push('sp');if(S.def.includes(i)&&S.ph.s!=='v1')cls.push('def');if(voting&&mv.includes(i))cls.push('mine');if(isHost&&C.hsel===i)cls.push('sel');if(S.o[i]&&(S.nr?S.nr[i]:NOREV.includes(S.c[i])))cls.push('perm');if(S.ph.t==='day'&&!S.o[i]&&S.ch&&S.ch[i])cls.push('chd');
   const cd=S.cd[i]?'<span class="cd">'+['#ffd400','#111','#e5484d'].slice(0,S.cd[i]).map(c=>'<i style="background:'+c+';border-color:'+c+'"></i>').join('')+'</span>':'';
-  h+='<button class="'+cls.join(' ')+'" data-seat="'+i+'" data-pos="'+pos+'" style="left:'+x.toFixed(2)+'%;top:'+y.toFixed(2)+'%">'+'<span class="av">'+esc([...S.n[i]][0]||'?')+(S.sl[i]&&!S.o[i]?'<span class="mu">سکوت</span>':'')+(voting&&cnt[i]?'<span class="vc">'+fa(cnt[i])+'</span>':'')+(S.ph.t==='day'&&!S.o[i]&&S.sk&&S.sk[i]?'<span class="tk">✓</span>':'')+(S.cq&&S.cq.includes(i)?'<span class="cqb" aria-label="درخواست چالش، نفر '+fa(S.cq.indexOf(i)+1)+'">✋'+fa(S.cq.indexOf(i)+1)+'</span>':'')+(S.ph.s==='iq'&&!S.o[i]?(()=>{const q=(PUBX&&PUBX.iqv)||{y:[],n:[]};return '<span class="iqb'+(q.y.includes(i)||q.n.includes(i)?' dn':'')+'">'+(q.y.includes(i)?'👍':q.n.includes(i)?'👎':'استعلام؟')+'</span>'})():'')+'</span><span class="nm">'+esc(S.n[i])+'</span>'+gRole(i)+'<span class="sub">'+(S.o[i]?esc(S.c[i]):cardsMini(S.cd[i]))+'</span></button>'}
+  h+='<button class="'+cls.join(' ')+'" data-seat="'+i+'" data-pos="'+pos+'" style="left:'+x.toFixed(2)+'%;top:'+y.toFixed(2)+'%">'+'<span class="av">'+esc([...S.n[i]][0]||'?')+(S.sl[i]&&!S.o[i]?'<span class="mu">سکوت</span>':'')+(voting&&cnt[i]?'<span class="vc">'+fa(cnt[i])+'</span>':'')+(S.ph.t==='day'&&!S.o[i]&&S.sk&&S.sk[i]?'<span class="tk">✓</span>':'')+(S.cq&&S.cq.includes(i)?'<span class="cqb" aria-label="درخواست چالش، نفر '+fa(S.cq.indexOf(i)+1)+'">✋'+fa(S.cq.indexOf(i)+1)+'</span>':'')+(isHost&&S.xq&&S.xq.includes(i)?'<span class="cqb xqb" aria-label="درخواست وقت اضافه">🎁'+fa(S.xq.indexOf(i)+1)+'</span>':'')+(S.ph.s==='iq'&&!S.o[i]?(()=>{const q=(PUBX&&PUBX.iqv)||{y:[],n:[]};return '<span class="iqb'+(q.y.includes(i)||q.n.includes(i)?' dn':'')+'">'+(q.y.includes(i)?'👍':q.n.includes(i)?'👎':'استعلام؟')+'</span>'})():'')+'</span><span class="nm">'+esc(S.n[i])+'</span>'+gRole(i)+'<span class="sub">'+(S.o[i]?esc(S.c[i]):cardsMini(S.cd[i]))+'</span></button>'}
  const TM={talk:S.ph.s==='def'?'در حال دفاع':'در حال صحبت',grace:'وقت اضافه',chal:'وقت چالش',xt:'🎁 وقت اضافه، بدون تایمر'},who=S.sp>=0?'<span class="wl">'+(TM[S.tmd]||'نوبت')+'</span><span class="spn">'+esc(S.n[S.sp])+'</span>':S.ph.t==='night'?'چشم‌ها بسته':'';
  h+='<div class="center'+(S.sp>=0?' hasp':'')+'">'+(S.ph.t==='night'?MOON:SUN)+'<div class="ph">'+pn(S.ph)+'</div><div class="stp">'+(S.ph.s==='N'?'اقدامات شب':STEP[S.ph.s]||'')+'</div><div class="tmr" id="tmr"></div><div class="who">'+who+'</div></div>'+qmHTML()+'</div>';
  if(isHost&&S.ph.t!=='end')h+='<p class="mute" style="text-align:center;margin:-18px 0 8px;font-size:13px">↔️ برای تغییر ترتیب نوبت صحبت، اسم‌ها را بکشید و رها کنید.</p>';
@@ -368,7 +369,16 @@ function chqHTML(){const S=C.st,mi=me(),q=S.cq;if(!q||!S.ph||S.ph.t!=='day'||!['
   if(isHost)h+='<p class="mute" style="margin:6px 0 0;font-size:13px">'+(talk?'اگر نوبت کسی باشد، وقت باقی‌مانده‌اش نگه داشته می‌شود و بعد از چالش به خودش برمی‌گردد.':'با شروع صحبت‌ها می‌توانی چالش بدهی.')+'</p>'}
  if(isHost&&end&&rest.length)h+='<h3 style="margin:10px 0 4px">چالششان مانده (درخواست نداده‌اند)</h3><div class="row">'+rest.map(i=>'<button class="btn ghost sm" data-cqg="'+i+'">⚡ '+esc(S.n[i])+'</button>').join('')+'</div>';
  return h}
+/* requests for the untimed extra turn: only the host and the asker see them */
+function xtqHTML(){const S=C.st,mi=me(),q=S.xq;if(!q||!S.ph||S.ph.t!=='day'||!['morning','iq','talk','def'].includes(S.ph.s)){C.xqN=null;return ''}
+ if(isHost){const old=C.xqN;if(old)for(const i of q)if(!old.includes(i)&&i!==mi)toast('🎁 '+S.n[i]+' وقت اضافه می‌خواهد');C.xqN=q.slice()}
+ const go=S.ph.s==='talk'||S.ph.s==='def',can=mi>=0&&!S.o[mi]&&!(S.sl&&S.sl[mi])&&!S.xt[mi]&&(S.ph.s!=='def'||S.sp===mi),on=q.includes(mi);let h='';
+ if(can)h+='<button class="btn ghost" id="xqMe" style="width:100%;margin-top:8px">'+(on?'🎁 درخواست وقت اضافه دادی — لغو':'🎁 درخواست وقت اضافه (یک بار در بازی)')+'</button>';
+ if(isHost&&q.length)h+='<h3 style="margin:10px 0 4px">🎁 درخواست وقت اضافه</h3>'+q.map((i,x)=>'<div class="vsg"><span>'+fa(x+1)+'. '+esc(S.n[i])+'</span>'+(go?'<button class="btn sm'+(x?' ghost':'')+'" data-xqg="'+i+'">🎁 بده</button>':'')+'<button class="btn ghost sm" data-xqx="'+i+'" aria-label="رد درخواست وقت اضافهٔ '+esc(S.n[i])+'">✕</button></div>').join('');
+ return h}
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('#s-chq button');if(!t)return;const d=t.dataset;
+ if(t.id==='xqMe'){const on=!C.st.xq.includes(me());t.disabled=true;return act({op:'xtq',on}).then(()=>{t.disabled=false})}
+ if(d.xqg!=null||d.xqx!=null){if(!isHost)return;t.disabled=true;return act({op:'h',id:d.xqg!=null?'xt':'xtDel',sel:+(d.xqg!=null?d.xqg:d.xqx)}).then(()=>{t.disabled=false})}
  if(t.id==='cqMe'){const on=!C.st.cq.includes(me());t.disabled=true;return act({op:'chq',on}).then(()=>{t.disabled=false})}
  if(!isHost)return;t.disabled=true;act({op:'h',id:d.cqg!=null?'tapChal':'chqDel',sel:+(d.cqg!=null?d.cqg:d.cqx)}).then(()=>{t.disabled=false})});
 function actHTML(){const S=C.st,mi=me(),ph=S.ph,pv=C.pv;let h='';
@@ -603,7 +613,7 @@ function render(){if(!PUBX)return;setTimeout(()=>{vxStep();vxRender();vxSeats()}
  document.body.classList.toggle('night',S.ph.t==='night');
  show('s-msg',needJoin&&S.ph.t!=='end'?joinForm():(!isHost&&me()<0&&S.ph.t!=='end'?'<p class="mute">'+(C.spec?'حالت بیننده':'شما در این بازی نقشی ندارید؛ تماشا می‌کنید.')+'</p>':''));
  show('s-ann','');
- show('s-info',infoHTML());notesSync();micBar();show('s-circle',circleHTML()+voteSubHTML()+(isHost&&H&&C.hsH?C.hsH:''));show('s-chq',chqHTML());show('s-seat',seatHTML());show('s-stat',statHTML());show('s-act',actHTML());show('s-me',meHTML());show('s-hist','');chatRender();tmapRender();barRender();tmr()}
+ show('s-info',infoHTML());notesSync();micBar();show('s-circle',circleHTML()+voteSubHTML()+(isHost&&H&&C.hsH?C.hsH:''));show('s-chq',chqHTML()+xtqHTML());show('s-seat',seatHTML());show('s-stat',statHTML());show('s-act',actHTML());show('s-me',meHTML());show('s-hist','');chatRender();tmapRender();barRender();tmr()}
 function barRender(){const S=C.st,mi=me(),hasRole=!!(C.pv&&S&&S.ph&&mi>=0&&!S.o[mi]&&roleSeen()),hasHist=!!(S&&S.ph&&Object.keys(C.hist||{}).length);let h='';
  if(hasRole)h+='<button class="btn" id="bbRole">🎭 نقش من</button>';{const lb=$('#bbLg');if(lb)lb.hidden=!C.me}if(C.me&&!C.spec)h+=`<button class='btn ghost' id='bbPhoto' aria-label='عکس من'>📷 عکس</button>`;if(S&&S.ph&&S.rc)h+=`<button class='btn ghost' id='bbRoles'>📜 نقش‌ها</button>`;if(hasHist)h+='<button class="btn ghost" id="bbHist">🗳 سوابق</button>';
  const bar=$('#bbar');if(sigs.bbar!==h){sigs.bbar=h;bar.innerHTML=h}bar.hidden=!h;document.body.classList.toggle('hasbar',!!h);
