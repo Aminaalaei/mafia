@@ -756,7 +756,7 @@ setInterval(()=>{if(VA.on||VA.run)vaStep();const b=document.getElementById('recB
 
 /* ---------- in-game voice chat (LiveKit) ---------- */
 const VX={room:null,track:null,want:false,key:'',meta:{f:0,m:[]},busy:0,spk:new Set(),err:'',ch:0,mgr:false};
-const VXLIB='https://cdn.jsdelivr.net/npm/livekit-client@2/dist/livekit-client.umd.min.js';
+const VXLIB='https://cdn.jsdelivr.net/npm/livekit-client@2.26.3/dist/livekit-client.umd.min.js';
 function vxLib(){return window.LivekitClient?Promise.resolve():VX.lib||(VX.lib=new Promise((ok,no)=>{const s=document.createElement('script');s.src=VXLIB;s.onload=()=>ok();s.onerror=()=>{VX.lib=null;s.remove();no(new Error('lib'))};document.head.appendChild(s)}))}
 async function vxCall(o){try{const {data,error}=await sb.functions.invoke('voice',{body:Object.assign({room:CODE},o)});if(error){let m='ارتباط با سرور صدا برقرار نشد؛ دوباره امتحان کنید.';try{const j=await error.context.json();if(j&&j.err)m=j.err}catch(e){}return{err:m}}return data||{}}catch(e){return{err:'ارتباط با سرور صدا برقرار نشد؛ دوباره امتحان کنید.'}}}
 const vxGod=()=>!!(isHost&&H&&(H.mode==='god'||(H.ph&&H.hg)));
@@ -775,7 +775,7 @@ async function vxJoin(){if(VX.busy||VX.room)return;VX.busy=1;VX.err='';vxRender(
    .on(E.RoomMetadataChanged,m=>vxMeta(m)).on(E.ActiveSpeakersChanged,ps=>{VX.spk=new Set(ps.map(p=>p.name));vxSeats();vxRender()}).on(E.AudioPlaybackStatusChanged,()=>vxRender())
    .on(E.Disconnected,()=>{if(VX.room===room)vxClean('گفتگوی صوتی قطع شد؛ دوباره وارد شو.')});
   for(const e of [E.ParticipantConnected,E.ParticipantDisconnected,E.TrackMuted,E.TrackUnmuted,E.TrackPublished,E.TrackUnpublished,E.Reconnecting,E.Reconnected])room.on(e,()=>vxRender());
-  await room.connect(t.url,t.token);VX.room=room;VX.track=null;VX.key='';VX.want=false;VX.ch=Date.now();vxMeta(room.metadata);
+  await Promise.race([room.connect(t.url,t.token),new Promise((_,no)=>setTimeout(()=>no(new Error('timeout')),40000))]);VX.room=room;VX.track=null;VX.key='';VX.want=false;VX.ch=Date.now();vxMeta(room.metadata);
   room.startAudio().catch(()=>{});vxLock();if(t.pub)vxGetMic(L,room)}
  catch(e){VX.room=null;if(room)room.disconnect().catch(()=>{});VX.err=e&&e.m||(String(e&&e.message).toLowerCase().includes('lib')?'بخش صدا بارگذاری نشد؛ اینترنت را بررسی کن.':'وصل نشد. شاید سهمیهٔ رایگان صدا در این ماه تمام شده یا اینترنت ضعیف است.')}
  VX.busy=0;vxStep();vxRender()}
