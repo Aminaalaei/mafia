@@ -26,6 +26,8 @@ button,input,select{font:inherit;color:inherit}
 .qm{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:6;width:min(74%,300px);background:var(--g1);color:var(--ink);border:2px solid var(--acc);border-radius:18px;padding:10px;display:flex;flex-direction:column;gap:8px;box-shadow:0 10px 30px #0008}.qm b{text-align:center;font-size:17px}.qm .btn{min-height:50px;font-size:17px;font-weight:800}.nrow{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}.nrow b{flex:1;font-size:16px}.nrow select{width:84px;min-height:46px;font-size:18px;font-weight:800;text-align:center}.hsmall{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 .tml2{display:flex;flex-direction:column;gap:6px;margin-top:8px}.tmr2{border:1px solid var(--line);border-radius:12px;background:var(--bg3);overflow:hidden}.tmr2.open{border-color:var(--acc)}.tmr2.out{opacity:.55}.tmrb{display:flex;align-items:center;gap:8px;width:100%;min-height:48px;padding:6px 10px;background:none;border:0;color:var(--ink);font:inherit;text-align:right;cursor:pointer}.tmnm{flex:none;font-weight:800;font-size:15px;padding:2px 10px;border-radius:10px;background:var(--bg);max-width:42%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tmsum{flex:1;min-width:0;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tmar{flex:none;color:var(--mute);font-size:12px}.tmsub{padding:4px 10px 8px;border-top:1px dashed var(--line)}.tmsc{min-height:42px;font-size:15px}.tmr2 .tmpl{padding:0 10px 8px;text-align:right}
 .pin:not(:placeholder-shown){-webkit-text-security:disc;letter-spacing:6px}
+#recBar{position:fixed;top:6px;left:50%;transform:translateX(-50%);z-index:7;pointer-events:none;width:max-content;max-width:92vw;background:#7a1020;color:#fff;text-align:center;border-radius:0 0 12px 12px;padding:4px 12px;font-size:13px;font-weight:700}
+.vsg{display:flex;align-items:center;gap:6px;margin:4px 0}.vsg span{flex:1;font-weight:700}
 </style>
 </head>
 <body>
@@ -459,7 +461,7 @@ function tmListHTML(){const S=C.st,d=tmGet(),cur=S.ph.k||0,days=Object.keys(d.da
  return h}
 function tmapRender(){const S=C.st,mi=me();let el=document.getElementById('s-tmap');if(!el){el=document.createElement('section');el.className='panel';el.id='s-tmap';el.hidden=true;document.body.appendChild(el)}
  const on=!!(S&&S.ph&&S.ph.t!=='end'&&mi>=0&&!S.o[mi]);const anchor=document.getElementById('s-chat'),sb=anchor&&anchor.nextElementSibling&&anchor.nextElementSibling.tagName==='BUTTON'?anchor.nextElementSibling:anchor;const nt=document.getElementById('s-notes');const af=(anchor&&!anchor.hidden)||(sb&&sb!==anchor&&sb.style.display!=='none')?sb:nt;if(af&&af.nextElementSibling!==el)af.after(el);
- if(!on){el.hidden=true;return}el.hidden=false;const h=LS.get('mafia-tm-hide')?`<button class='btn ghost sm' id='tmShow'>🎯 نشان دادن نقشهٔ تارگت</button>`:(LS.get('mafia-tm-view')==='list'?tmListHTML():tmapHTML());if(C.tmSig!==h){C.tmSig=h;el.innerHTML=h}}
+ if(!on){el.hidden=true;vaRender();return}el.hidden=false;const h=LS.get('mafia-tm-hide')?`<button class='btn ghost sm' id='tmShow'>🎯 نشان دادن نقشهٔ تارگت</button>`:(LS.get('mafia-tm-view')==='list'?tmListHTML():tmapHTML());if(C.tmSig!==h){C.tmSig=h;el.innerHTML=h}vaRender()}
 function tmTap(i){const S=C.st,d=tmGet(),cur=S.ph.k||0,D=d.days[cur],mode=C.tmMode&&C.tmMode!=='l'?C.tmMode:'t';C.tmSelA=null;C.tmAsk=null;if(C.tmLP){C.tmLP=0;return}if(C.tmMode==='l'){C.tmFrom=null;C.tmSelL=C.tmSelL===i?null:i;return tmapRender()}if(C.tmSelL!=null){C.tmSelL=null;return tmapRender()}
  if(C.tmFrom==null){C.tmFrom=i;return tmapRender()}const a=C.tmFrom;C.tmFrom=null;if(a===i)return tmapRender();
  let j=D.a.findIndex(x=>x[0]===a&&x[1]===i);if(j<0)j=D.a.findIndex(x=>x[3]&&x[0]===i&&x[1]===a);let cnt=1,mu=C.tmBack?1:0,old='t';if(j>=0){const x=D.a[j];old=x[2];x[2]=mode;x[3]=(x[3]||mu)?1:0;mu=x[3];cnt=x[4]=Math.min(10,(+x[4]||1)+1)}else{D.a.push([a,i,mode,mu,1]);j=D.a.length-1}
@@ -543,7 +545,7 @@ function scheduleTick(){clearTimeout(tickT);const S=C.st;if(!S||!S.tm||!S.tm.r||
  tickT=setTimeout(()=>call({op:'tick'}),Math.max(0,S.tm.e-serverNow())+400+Math.random()*900)}
 function setPub(p){if(!p||(p.v&&p.v<PUBV))return;PUBV=p.v||PUBV;PUBX=p;const old=C.st;C.st=p.st;C.hist=p.hist||{};isHost=p.hu===UID;
  if(C.st&&old&&old.g!==C.st.g){C.reveal=false;C.sel={}}if(C.st&&old&&old.vr!==C.st.vr)C.myv=null;if(C.st&&old&&old.ph&&C.st.ph&&(old.ph.t!==C.st.ph.t||old.ph.k!==C.st.ph.k))C.reveal=false;if(p.phv!=null&&p.phv!==PHV){PHV=p.phv;call({op:'photos'}).then(r=>{if(r&&r.ph){for(const x in PH)delete PH[x];Object.assign(PH,r.ph);applyPh(document)}})}scheduleTick();render()}
-function setPriv(d){d=d||{};C.pd=d.pd||null;C.pq=d.pq||null;const oldR=C.pv&&C.pv.r;C.me=d.me||'';C.spec=!!d.spec;C.pv=d.pv||null;C.tc=d.tc||null;H=d.hv||null;if(C.pv&&C.pv.r!==oldR)C.reveal=false;if(CH)CH.track({n:C.me}).catch(()=>{});render()}
+function setPriv(d){d=d||{};C.pd=d.pd||null;C.pq=d.pq||null;const oldR=C.pv&&C.pv.r;C.me=d.me||'';C.spec=!!d.spec;C.pv=d.pv||null;C.tc=d.tc||null;H=d.hv||null;if(C.pv&&C.pv.r!==oldR)C.reveal=false;if(CH)CH.track({n:C.me,rec:VA.on?1:0}).catch(()=>{});render()}
 async function refetch(){if(!sb||!CODE)return;const [a,b]=await Promise.all([sb.from('rooms').select('pub').eq('id',CODE).maybeSingle(),sb.from('priv').select('data').eq('room_id',CODE).eq('uid',UID).maybeSingle()]);
  if(a.data){PUBV=0;setPub(a.data.pub)}else if(!a.error){show('s-msg','<h2>این اتاق پیدا نشد</h2><p class="mute">لینک را دوباره از سازندهٔ اتاق بگیرید.</p><div class="row"><a class="btn" href="'+location.pathname+'">ساخت اتاق جدید</a></div>');return}
  setPriv(b.data?b.data.data:{})}
@@ -691,6 +693,65 @@ function hostClick(t){const id=t.id,d=t.dataset;
  if(id==='newYes'){C.confirmNew=false;return hop({id:'new'})}
  if(id==='revChk'){const r=(document.getElementById('revRole')||{}).value;if(!r){toast('اول نقشی که افشا کرد را انتخاب کن.');return}C.kickAsk=-1;return hop({id:'revChk',r})}if(id)return hop({id})}
 
+/* ---------- voice assistant for the target map (trial) ---------- */
+const VA={on:false,run:null,sg:[],seen:{},buf:'',key:'',live:'',err:'',n:0,wait:0};
+const VAN={'یک':1,'دو':2,'سه':3,'چهار':4,'پنج':5,'شش':6,'شیش':6,'هفت':7,'هشت':8,'نه':9,'ده':10,'یازده':11,'دوازده':12,'سیزده':13,'چهارده':14,'پانزده':15,'پونزده':15,'شانزده':16,'شونزده':16,'هفده':17,'هیفده':17,'هجده':18,'هیجده':18,'نوزده':19,'بیست':20};
+const vaTok=t=>enDigits(String(t||'')).toLowerCase().replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/[\u064b-\u065f\u0670\u0640]/g,'').replace(/\u200c/g,' ').replace(/(\d+)/g,' $1 ').replace(/[^\p{L}\p{N}|]+/gu,' ').trim().split(/\s+/).filter(Boolean);
+const vaSeat=()=>{const S=C.st,n=S.n.length;return Array.isArray(S.seat)&&S.seat.length===n?S.seat:S.n.map((x,i)=>i)};
+/* text of one player's turn -> [[target, type]] ; types are the map's own: t target, b reverse gear, c citizen, g taking on */
+function vaParse(text,sp,names,seat){const T=vaTok(text),n=names.length,used=T.map(()=>false),K=[],M=[],out=[];
+ const is=(i,...a)=>a.includes(T[i]),st=(i,p)=>!!T[i]&&T[i].startsWith(p),NEG=i=>/^(نیست|نیستش|نیستن|نیستم|ندارم|نمی|نمیزنم|نمیکنم|نمیدم|نبود)/.test(T[i]||''),neg=i=>{for(let j=i+1;j<=i+3&&j<T.length&&T[j]!=='|';j++){if(NEG(j))return true;if(/^(تارگت|شکلات|دنده|مافیا|شهروند|سفید|سیاه)/.test(T[j]))return false}return false};
+ for(let i=0;i<T.length;i++){if(used[i])continue;
+  if(st(i,'دنده')&&(st(i+1,'عقب'))){K.push([i,'b']);used[i]=used[i+1]=true}
+  else if((is(i,'پس')&&/^(می|گرفت|میگیرم)/.test(T[i+1]||''))||st(i,'برگشتم')||st(i,'برمیدارم')||(is(i,'بر')&&st(i+1,'می'))||st(i,'برداشتم')){K.push([i,'b']);used[i]=true}
+  else if(st(i,'گردن')){if(!neg(i))K.push([i,'g']);used[i]=true}
+  else if(/^(تارگت|تارگد|تارگیت|هدف|مشکوک|شک)/.test(T[i])&&!st(i,'شکلات')&&!(st(i,'شک')&&!/^شک(م)?$/.test(T[i]))){if(!neg(i))K.push([i,'t']);used[i]=true}
+  else if(/^(مافیا|دارک|سیاه)/.test(T[i])){K.push([i,neg(i)?'c':'t']);used[i]=true}
+  else if(/^(شکلات|شهروند|سفید)/.test(T[i])){K.push([i,neg(i)?'t':'c']);used[i]=true}}
+ if(!K.length)return[];
+ const nt=names.map(vaTok),ends=['','و','م','ه','رو','را','ی','ام','مه','ست'],eq=(a,b)=>a===b||(b.length>=3&&a.startsWith(b)&&ends.includes(a.slice(b.length)));
+ for(let i=0;i<T.length;i++){let best=-1,bl=0;nt.forEach((w,p)=>{if(w.length&&w.length>bl&&w.every((x,j)=>!used[i+j]&&T[i+j]&&(j===w.length-1?eq(T[i+j],x):T[i+j]===x))){best=p;bl=w.length}});
+  if(best>=0&&!/^\d+$/.test(T[i])){M.push([i,best]);for(let j=0;j<bl;j++)used[i+j]=true;i+=bl-1;continue}
+  if(used[i])continue;let v=/^\d+$/.test(T[i])?+T[i]:VAN[T[i]];const lab=is(i-1,'شماره','بازیکن','نمره');if(!v||v>n)continue;
+  if(!lab){if(/^(روز|شب|ساعت|دور|حدود)$/.test(T[i-1]||'')||/^(نفر|تا|تای|روز|شب|بار|دفعه|درصد|دقیقه|ثانیه|سال|ساعت|دور|مافیا|شهروند|تارگت|تارگتم|کم|هم)$/.test(T[i+1]||'')&&!(/^تارگت/.test(T[i+1]||'')&&K.some(([k])=>k<i&&i-k<=2))&&!/^(به|از|روی|با)$/.test(T[i-1]||''))continue;if(is(i,'نه','یک','دو')&&!/^(به|از|روی|رو|و)$/.test(T[i-1]||'')&&!/^(رو|را|و)$/.test(T[i+1]||'')&&!/^تارگت/.test(T[i-1]||''))continue}
+  M.push([i,seat[v-1]])}
+ const seen={};for(const [i,p] of M){if(p===sp)continue;let b=null,bd=99;for(const [k,t] of K){let d=Math.abs(k-i);for(let j=Math.min(k,i);j<Math.max(k,i);j++)if(T[j]==='|')d+=2;if(d<bd||(d===bd&&k<i&&b)){bd=d;b=t}}
+  if(!b||bd>7)continue;if(/^(به)$/.test(T[i+1]||'')&&is(i+2,'من')||is(i+1,'بهم'))continue;const key=p+b;if(!seen[key]){seen[key]=1;out.push([p,b])}}
+ return out}
+function vaTurn(){const S=C.st;if(!S||!S.ph||S.ph.t!=='day'||!['talk','def'].includes(S.ph.s)||!(S.sp>=0)||S.o[S.sp]||!(S.tm&&S.tm.r))return null;return{sp:S.sp,key:S.g+':'+S.ph.k+':'+S.ph.s+':'+S.sp,g:S.g,k:S.ph.k||0}}
+function vaHear(tn,text){if(VA.key!==tn.key){VA.key=tn.key;VA.buf=''}VA.buf+=(VA.buf?' | ':'')+text;const S=C.st;if(!S||S.g!==tn.g||(S.ph.k||0)!==tn.k)return;
+ for(const [p,t] of vaParse(VA.buf,tn.sp,S.n,vaSeat())){const id=tn.key+':'+p+':'+t;if(S.o[p]||VA.seen[id])continue;VA.seen[id]=1;VA.sg.unshift({id:++VA.n,g:tn.g,k:tn.k,a:tn.sp,b:p,t})}vaRender()}
+function vaStep(){const tn=VA.on&&!document.hidden?vaTurn():null;
+ if(VA.run&&(!tn||VA.run.tn.key!==tn.key)){const r=VA.run;VA.run=null;try{r.r.stop()}catch(e){}VA.wait=Date.now()+400;VA.live=''}
+ if(!tn||VA.run||Date.now()<VA.wait)return;
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition,r=new SR(),o={r,tn};r.lang='fa-IR';r.continuous=true;r.interimResults=true;r.maxAlternatives=1;
+ r.onresult=ev=>{let s='';for(let j=ev.resultIndex;j<ev.results.length;j++){const x=ev.results[j];if(x.isFinal){const q=x[0].transcript.trim();if(q)vaHear(tn,q)}else s+=x[0].transcript}if(VA.run===o){VA.live=s;vaRender()}};
+ r.onerror=e=>{if(e.error==='no-speech'||e.error==='aborted')return;if(e.error==='network'){VA.wait=Date.now()+3000;VA.err='اینترنت یا سرویس تبدیل صدا قطع شد؛ دوباره امتحان می‌کنم.';return vaRender()}vaStop(e.error==='not-allowed'||e.error==='service-not-allowed'?'اجازهٔ میکروفون داده نشد. از تنظیمات مرورگر برای این سایت روشنش کن.':e.error==='language-not-supported'?'این مرورگر فارسی را نمی‌شنود؛ با کروم روی لپ‌تاپ امتحان کن.':e.error==='audio-capture'?'میکروفونی پیدا نشد.':'تبدیل صدا کار نکرد ('+e.error+').')};
+ r.onend=()=>{if(VA.run===o){VA.run=null;VA.live='';VA.wait=Math.max(VA.wait,Date.now()+300)}vaRender()};
+ VA.run=o;VA.live='';try{r.start();if(VA.err)VA.err=''}catch(e){VA.run=null;VA.wait=Date.now()+1500}vaRender()}
+const vaTrack=()=>{if(CH)Promise.resolve(CH.track({n:C.me,rec:VA.on?1:0})).catch(()=>{})};
+function vaStart(){VA.ask=0;VA.err='';VA.on=true;vaTrack();vaStep();vaRender()}
+function vaStop(err){VA.on=false;VA.err=err||'';const r=VA.run;VA.run=null;VA.live='';if(r)try{r.r.abort()}catch(e){}vaTrack();vaRender()}
+function vaPick(id,ok){const j=VA.sg.findIndex(x=>x.id===id);if(j<0)return;const x=VA.sg.splice(j,1)[0],S=C.st;if(ok&&S&&S.g===x.g&&(S.ph.k||0)===x.k){const m=C.tmMode,b=C.tmBack;C.tmMode=x.t;C.tmBack=false;tmAdd(x.a,x.b);C.tmMode=m;C.tmBack=b;tmapRender()}else vaRender()}
+function vaBanner(who){let el=document.getElementById('recBar');if(!who.length){if(el)el.remove();return}if(!el){el=document.createElement('div');el.id='recBar';el.setAttribute('role','status');document.body.prepend(el)}const h='🎤 '+who.map(esc).join('، ')+' در نوبت‌ها صدا را به متن تبدیل می‌کند.';if(el.innerHTML!==h)el.innerHTML=h}
+function vaRender(){const S=C.st,mi=me(),tm=document.getElementById('s-tmap');let el=document.getElementById('s-voice');if(!tm)return;if(!el){el=document.createElement('section');el.className='panel';el.id='s-voice';el.hidden=true}if(tm.nextElementSibling!==el)tm.after(el);
+ const can=!!(S&&S.ph&&S.ph.t!=='end'&&mi>=0&&!S.o[mi]);if(!can&&VA.on)vaStop();if(!can||LS.get('mafia-tm-hide')&&!VA.on){el.hidden=true;return}el.hidden=false;
+ VA.sg=VA.sg.filter(x=>x.g===S.g&&x.k===(S.ph.k||0));const has=!!(window.SpeechRecognition||window.webkitSpeechRecognition);
+ let h='<h2 style="margin:0 0 4px;font-size:16px">🎤 تارگت از روی صدا (آزمایشی)</h2>';
+ if(!has)h+='<p class="mute" style="margin:0">این مرورگر پشتیبانی نمی‌کند. صفحه را با کروم روی لپ‌تاپ باز کن.</p>';
+ else if(!VA.on)h+=VA.ask?'<p style="margin:0 0 8px">همه باید بدانند و راضی باشند. اپ بالای صفحهٔ همه می‌نویسد که تو صدا را به متن تبدیل می‌کنی. صدا برای تبدیل به سرویس مرورگر (در کروم: گوگل) می‌رود و این بازی صدا را ذخیره نمی‌کند.</p><div class="row"><button class="btn sm" id="vaYes">همه راضی‌اند، روشن کن</button><button class="btn ghost sm" id="vaNo">نه</button></div>':'<p class="mute" style="margin:0 0 8px">صدای هر نوبت را می‌شنود و تارگت‌ها را پیشنهاد می‌دهد؛ تو تأیید می‌کنی.</p><button class="btn sm" id="vaOn">🎤 روشن کردن</button>';
+ else{const tn=vaTurn();h+='<div class="row" style="justify-content:space-between"><b>'+(VA.run&&tn?'🔴 در حال شنیدن: '+esc(S.n[VA.run.tn.sp]):tn?'در حال آماده شدن…':'منتظر شروع تایمر نوبت بعدی')+'</b><button class="btn ghost sm" id="vaOff">⏹ خاموش</button></div>';
+  const last=VA.buf.split(' | ').slice(-2).join(' … ');h+='<p class="mute" style="margin:4px 0;min-height:1.6em">'+esc((VA.key&&tn&&VA.key===tn.key?last+' ':'')+VA.live)+'</p>'}
+ if(VA.err)h+='<p class="err">'+esc(VA.err)+'</p>';
+ if(VA.sg.length)h+='<h3 style="margin:8px 0 4px">پیشنهادها</h3>'+VA.sg.map(x=>'<div class="vsg"><span>'+esc(S.n[x.a])+' ← '+esc(S.n[x.b])+'</span><button class="chip" data-vat="'+x.id+'" aria-label="عوض کردن نوع">'+TMT[x.t][0]+'</button><button class="btn sm" data-vay="'+x.id+'" aria-label="ثبت">✓</button><button class="btn ghost sm" data-van="'+x.id+'" aria-label="رد">✕</button></div>').join('')+(VA.sg.length>1?'<button class="btn ghost sm" id="vaAll" style="margin-top:6px">✓ ثبت همه</button>':'');
+ if(VA.on)h+='<p class="mute" style="margin:8px 0 0;font-size:13px">شماره‌ها: '+vaSeat().map((i,p)=>fa(p+1)+' '+esc(S.n[i])).join('، ')+'</p>';
+ if(VA.sig!==h){VA.sig=h;el.innerHTML=h}}
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('#s-voice button');if(!t)return;const d=t.dataset;
+ if(t.id==='vaOn'){VA.ask=1;VA.err='';return vaRender()}if(t.id==='vaNo'){VA.ask=0;return vaRender()}if(t.id==='vaYes')return vaStart();if(t.id==='vaOff')return vaStop();
+ if(t.id==='vaAll'){for(const x of VA.sg.slice().reverse())vaPick(x.id,1);return}if(d.vay)return vaPick(+d.vay,1);if(d.van)return vaPick(+d.van,0);
+ if(d.vat){const x=VA.sg.find(q=>q.id===+d.vat),ks=['t','b','c','g'];if(x)x.t=ks[(ks.indexOf(x.t)+1)%4];vaRender()}});
+setInterval(()=>{if(VA.on||VA.run)vaStep();const b=document.getElementById('recBar');if(b){const m=document.getElementById('micbar'),y=(m&&!m.hidden?m.offsetHeight:0)+'px';if(b.style.top!==y)b.style.top=y}},300);
+
 /* ---------- events ---------- */
 document.addEventListener('click',e=>{if(e.target.id==='sheet'){C.sheet='';return render()}if(e.target.id==='multiNew'){multiOpen();return}{const pa=e.target.closest&&e.target.closest('[data-tma]');if(pa){C.tmSelA=+pa.getAttribute('data-tma');C.tmAsk=null;C.tmSelL=null;C.tmFrom=null;return tmapRender()}const ps=e.target.closest&&e.target.closest('.tmpop span[data-tmsel]');if(ps){C.tmSelA=+ps.dataset.tmsel;C.tmSelL=null;return tmapRender()}}const t=e.target.closest('button');if(!t)return;if(C.justDragged&&Date.now()-C.justDragged<450)return;
  if(t.id==='mkroom'){t.disabled=true;call({op:'create'}).then(r=>{if(r.code)location.href=location.pathname+'?r='+r.code;else{t.disabled=false;toast(r.err||'ساخت اتاق ناموفق بود.')}});return}
@@ -770,8 +831,8 @@ document.getElementById('notesHide').addEventListener('click',()=>{C.notesOn=fal
  CH=sb.channel('room-'+CODE,{config:{presence:{key:UID}}})
   .on('postgres_changes',{event:'*',schema:'public',table:'rooms',filter:'id=eq.'+CODE},p=>{if(p.new&&p.new.pub)setPub(p.new.pub)})
   .on('postgres_changes',{event:'*',schema:'public',table:'priv',filter:'room_id=eq.'+CODE},p=>{if(p.new&&p.new.uid===UID)setPriv(p.new.data)})
-  .on('presence',{event:'sync'},()=>{const s=new Set();const st=CH.presenceState();for(const k in st)for(const x of st[k])if(x.n)s.add(x.n);ONLINE=s;if(isHost)render()});
- CH.subscribe(st=>{if(st==='SUBSCRIBED'){pill.textContent='متصل';pill.className='pill on';setTimeout(()=>{CH.track({n:C.me}).catch(()=>{});refetch()},0)}else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'||st==='CLOSED'){pill.textContent='در حال اتصال…';pill.className='pill'}});
+  .on('presence',{event:'sync'},()=>{const s=new Set();const st=CH.presenceState();const w=[];for(const k in st)for(const x of st[k]){if(x.n)s.add(x.n);if(x.rec&&x.n&&!w.includes(x.n))w.push(x.n)}ONLINE=s;vaBanner(w);if(isHost)render()});
+ CH.subscribe(st=>{if(st==='SUBSCRIBED'){pill.textContent='متصل';pill.className='pill on';setTimeout(()=>{CH.track({n:C.me,rec:VA.on?1:0}).catch(()=>{});refetch()},0)}else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'||st==='CLOSED'){pill.textContent='در حال اتصال…';pill.className='pill'}});
  await refetch();
  setInterval(()=>{if(!document.hidden)refetch()},20000);
  setInterval(tmr,250);
