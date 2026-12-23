@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>مافیا آنلاین</title>
 <meta name="claude:search" content="Online Mafia party game room. Players join by link with only a nickname and a 4-digit code, no account needed, and sit around a circle; the room creator sets up the scenario, timers and roles, then either plays along with no moderator or acts as the god. Night actions, live public voting, team chat, challenges, warning cards and vote history run in the page. Also known as Werewolf or مافیا.">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://ggsnwqzelpqdnkmjphcm.supabase.co" crossorigin>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
 /* VOICE: a hushed card table at night, terse moderator's voice
@@ -555,7 +556,9 @@ const serverNow=()=>Date.now()-OFF;
 const enDigits=t=>String(t).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));
 function me(){const S=C.st;if(!S||!S.n||!C.me||C.spec)return -1;return S.n.indexOf(C.me)}
 function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,4000)}
-async function call(o){if(!sb)return{err:'تنظیمات سرور کامل نیست.'};
+/* the host's page keeps the game server awake during a game, so an order after a quiet minute is not slow */
+let LASTC=0;setInterval(()=>{const S=C.st;if(isHost&&!document.hidden&&S&&S.ph&&S.ph.t!=='end'&&Date.now()-LASTC>40000)call({op:'time'})},10000);
+async function call(o){LASTC=Date.now();if(!sb)return{err:'تنظیمات سرور کامل نیست.'};
  try{const {data,error}=await sb.functions.invoke('mafia',{body:Object.assign({room:CODE},o)});
   if(error){let msg='ارتباط با سرور برقرار نشد؛ دوباره امتحان کنید.';try{const j=await error.context.json();if(j&&j.err)msg=j.err}catch(e){}return{err:msg}}
   const d=data||{};if(d.pub)setPub(d.pub);if(d.me)setPriv(d.me);return d}catch(e){return{err:'ارتباط با سرور برقرار نشد؛ دوباره امتحان کنید.'}}}
@@ -570,7 +573,7 @@ function iqCount(){const q=PUBX&&PUBX.iqv;return{y:q?q.y.length:0,n:q?q.n.length
 const leftNow=()=>{const S=C.st;if(!S||!S.tm)return 0;return S.tm.r?Math.max(0,S.tm.e-serverNow()):S.tm.l};
 function scheduleTick(){clearTimeout(tickT);const S=C.st;if(!S||!S.tm||!S.tm.r||!S.tm.e)return;const ph=S.ph;
  const auto=ph&&((ph.t==='night'&&ph.k>=1)||['iq','pre','v1','v2','ch'].includes(ph.s)||((ph.s==='talk'||ph.s==='def')&&S.sp>=0));if(!auto)return;
- tickT=setTimeout(()=>call({op:'tick'}),Math.max(0,S.tm.e-serverNow())+400+Math.random()*900)}
+ tickT=setTimeout(()=>call({op:'tick'}),Math.max(0,S.tm.e-serverNow())+(isHost?150:S.sp>=0&&S.sp===me()?350:900+Math.random()*1300))}
 function setPub(p){if(!p||(p.v&&p.v<PUBV))return;PUBV=p.v||PUBV;PUBX=p;const old=C.st;C.st=p.st;C.hist=p.hist||{};isHost=p.hu===UID;
  if(C.st&&old&&old.g!==C.st.g){C.reveal=false;C.sel={}}if(C.st&&old&&old.vr!==C.st.vr)C.myv=null;if(C.st&&old&&old.ph&&C.st.ph&&(old.ph.t!==C.st.ph.t||old.ph.k!==C.st.ph.k))C.reveal=false;if(p.phv!=null&&p.phv!==PHV){PHV=p.phv;call({op:'photos'}).then(r=>{if(r&&r.ph){for(const x in PH)delete PH[x];Object.assign(PH,r.ph);applyPh(document)}})}scheduleTick();render()}
 function setPriv(d){d=d||{};C.pd=d.pd||null;C.pq=d.pq||null;const oldR=C.pv&&C.pv.r;C.me=d.me||'';C.spec=!!d.spec;C.pv=d.pv||null;C.tc=d.tc||null;H=d.hv||null;if(C.pv&&C.pv.r!==oldR)C.reveal=false;if(CH)CH.track({n:C.me,rec:VA.on?1:0}).catch(()=>{});render()}
@@ -788,7 +791,7 @@ function vxLib(){return window.LivekitClient?Promise.resolve():VX.lib||(VX.lib=n
 async function vxCall(o){try{const {data,error}=await sb.functions.invoke('voice',{body:Object.assign({room:CODE},o)});if(error){let m='ارتباط با سرور صدا برقرار نشد؛ دوباره امتحان کنید.';try{const j=await error.context.json();if(j&&j.err)m=j.err}catch(e){}return{err:m}}return data||{}}catch(e){return{err:'ارتباط با سرور صدا برقرار نشد؛ دوباره امتحان کنید.'}}}
 function onlHTML(){const o=VX.onl;return '<div class="pr"><h3>📍 نوع بازی</h3><div class="row"><button class="chip'+(o?'':' on')+'" data-onl="0">🏠 حضوری</button><button class="chip'+(o?' on':'')+'" data-onl="1">🌐 آنلاین</button></div><p class="mute" style="margin:6px 0 0">'+(o?'همهٔ بازیکنان وارد گفتگوی صوتی می‌شوند و قبل از شروع و بعد از پایان بازی صحبت آزاد است؛ در طول بازی میکروفون‌ها با نوبت باز و بسته می‌شود.':'گفتگوی صوتی خاموش است.')+'</p></div>'}
 /* room is online / in person: online brings every player into the voice room, in person closes it */
-function vxOnl(v){v=!!v;if(VX.onl===v)return;VX.onl=v;VX.later=false;if(!v&&(VX.room||VX.busy)){VX.quit=1;vxLeave()}VX.sig='';if(PUBX)render()}
+function vxOnl(v){v=!!v;if(VX.onl===v)return;VX.onl=v;VX.later=false;if(v)setTimeout(()=>vxLib().catch(()=>{}),1500);if(!v&&(VX.room||VX.busy)){VX.quit=1;vxLeave()}VX.sig='';if(PUBX)render()}
 /* value from the server; ignored while this phone's own change is on its way */
 function vxRem(v){if(typeof v==='boolean'&&!(VX.hold>Date.now()))vxOnl(v)}
 async function vxOnlSet(v){VX.hold=Date.now()+4000;const old=VX.onl;if(!!v===!!old)return;vxOnl(v);LS.set('mafia-online-mode',v?1:0);const r=await vxCall({op:'online',v:!!v});if(r.err){vxOnl(old);toast(r.err)}}
