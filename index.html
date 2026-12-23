@@ -763,21 +763,21 @@ const vxGod=()=>!!(isHost&&H&&(H.mode==='god'||(H.ph&&H.hg)));
 /* who may open the microphone right now: [allowed, opens by itself, reason] */
 function vxRule(){const S=C.st,mi=me();if(vxGod())return[1,0,'']; if(C.spec||(!C.me))return[0,0,'بیننده فقط می‌شنود'];if(VX.meta.m.includes(C.me))return[0,0,'گرداننده میکروفونت را بسته'];if(!S||!S.ph||S.ph.t==='end')return[1,0,''];if(mi<0)return[0,0,'در این بازی نیستی؛ فقط می‌شنوی'];if(S.o[mi])return[0,0,'از بازی بیرون رفته‌ای؛ فقط می‌شنوی'];if(S.ph.t==='night')return[0,0,'شب است'];if(S.ph.s==='pd')return[0,0,'سکوت: پیش‌بینی لیگ'];if(VX.meta.f||S.ph.s==='ch')return[1,0,''];if(S.sp>=0)return S.sp===mi?[1,1,'']:[0,0,'نوبت '+S.n[S.sp]+' است'];return[1,0,'']}
 function vxKey(){const S=C.st;if(vxGod())return'god';if(!S||!S.ph)return'lobby';return S.g+':'+S.ph.t+':'+S.ph.k+':'+(VX.meta.f?'free':S.ph.s+':'+S.sp)}
-function vxStep(){if(!VX.room)return;if(!C.me&&!isHost)return vxLeave();const [can,auto]=vxRule(),k=vxKey();if(VX.key!==k||!can){VX.want=!!(can&&auto);if(VX.key!==k)VX.key=k}vxMic()}
+function vxStep(){if(!VX.room)return;if(!C.me&&!(isHost&&H&&H.mode==='god'))return vxLeave();const [can,auto]=vxRule(),k=vxKey();if(VX.key!==k||!can){VX.want=!!(can&&auto);if(VX.key!==k)VX.key=k}vxMic()}
 const vxOpen=()=>!!(VX.want&&vxRule()[0]);
 async function vxMic(){if(VX.mb||!VX.track)return;VX.mb=1;try{for(let i=0;i<6&&VX.track&&VX.track.isMuted===vxOpen();i++){if(vxOpen())await VX.track.unmute();else await VX.track.mute()}}catch(e){VX.want=false;VX.err='میکروفون باز نشد؛ از گفتگو خارج شو و دوباره وارد شو.'}VX.mb=0;vxRender()}
-async function vxJoin(){if(VX.busy||VX.room)return;VX.busy=1;VX.err='';vxRender();let room=null,track=null,denied=false;
+async function vxGetMic(L,room){let track=null;VX.mw=1;vxRender();try{track=await L.createLocalAudioTrack({echoCancellation:true,noiseSuppression:true,autoGainControl:true});await track.mute();if(VX.room!==room){track.stop();return}await room.localParticipant.publishTrack(track,{source:'microphone'});if(VX.room!==room){track.stop();return}VX.track=track}
+ catch(e){if(track)track.stop();if(VX.room===room)VX.err='میکروفون در دسترس نیست؛ فعلاً فقط می‌شنوی. اجازهٔ میکروفون را از تنظیمات مرورگر بده و دوباره وارد شو.'}finally{if(VX.room===room||!VX.room){VX.mw=0;vxStep();vxRender()}}}
+async function vxJoin(){if(VX.busy||VX.room)return;VX.busy=1;VX.err='';vxRender();let room=null;
  try{await vxLib();const L=window.LivekitClient,E=L.RoomEvent;const t=await vxCall({op:'token'});if(t.err)throw{m:t.err};
-  if(t.pub){try{track=await L.createLocalAudioTrack({echoCancellation:true,noiseSuppression:true,autoGainControl:true});await track.mute()}catch(e){if(track)track.stop();track=null;denied=true}}
   room=new L.Room({adaptiveStream:false,dynacast:false});
   room.on(E.TrackSubscribed,(tr,pb,p)=>{if(tr.kind!=='audio')return;const a=tr.attach();a.dataset.vx=p.identity;a.style.display='none';document.body.appendChild(a)}).on(E.TrackUnsubscribed,tr=>tr.detach().forEach(a=>a.remove()))
    .on(E.RoomMetadataChanged,m=>vxMeta(m)).on(E.ActiveSpeakersChanged,ps=>{VX.spk=new Set(ps.map(p=>p.name));vxSeats();vxRender()}).on(E.AudioPlaybackStatusChanged,()=>vxRender())
    .on(E.Disconnected,()=>{if(VX.room===room)vxClean('گفتگوی صوتی قطع شد؛ دوباره وارد شو.')});
   for(const e of [E.ParticipantConnected,E.ParticipantDisconnected,E.TrackMuted,E.TrackUnmuted,E.TrackPublished,E.TrackUnpublished,E.Reconnecting,E.Reconnected])room.on(e,()=>vxRender());
   await room.connect(t.url,t.token);VX.room=room;VX.track=null;VX.key='';VX.want=false;VX.ch=Date.now();vxMeta(room.metadata);
-  if(track){await room.localParticipant.publishTrack(track,{source:'microphone'});VX.track=track}
-  room.startAudio().catch(()=>{});if(denied)VX.err='اجازهٔ میکروفون داده نشد؛ فعلاً فقط می‌شنوی. اجازه را از تنظیمات مرورگر بده و دوباره وارد شو.';vxLock()}
- catch(e){VX.room=null;if(track)track.stop();if(room)room.disconnect().catch(()=>{});VX.err=e&&e.m||(String(e&&e.message).toLowerCase().includes('lib')?'بخش صدا بارگذاری نشد؛ اینترنت را بررسی کن.':'وصل نشد. شاید سهمیهٔ رایگان صدا در این ماه تمام شده یا اینترنت ضعیف است.')}
+  room.startAudio().catch(()=>{});vxLock();if(t.pub)vxGetMic(L,room)}
+ catch(e){VX.room=null;if(room)room.disconnect().catch(()=>{});VX.err=e&&e.m||(String(e&&e.message).toLowerCase().includes('lib')?'بخش صدا بارگذاری نشد؛ اینترنت را بررسی کن.':'وصل نشد. شاید سهمیهٔ رایگان صدا در این ماه تمام شده یا اینترنت ضعیف است.')}
  VX.busy=0;vxStep();vxRender()}
 function vxMeta(m){let j=null;try{j=JSON.parse(m||'')}catch(e){}VX.meta={f:j&&j.f?1:0,m:j&&Array.isArray(j.m)?j.m:[]};vxStep();vxRender()}
 function vxClean(err){VX.room=null;const t=VX.track;VX.track=null;VX.want=false;VX.mgr=false;VX.spk=new Set();VX.err=err||'';if(t)t.stop();document.querySelectorAll('audio[data-vx]').forEach(a=>a.remove());if(VX.wl){VX.wl.release().catch(()=>{});VX.wl=null}vxSeats();vxRender()}
@@ -785,10 +785,10 @@ function vxLeave(msg){const r=VX.room;vxClean(msg);if(r)r.disconnect().catch(()=
 async function vxLock(){try{if(VX.room&&!document.hidden&&navigator.wakeLock)VX.wl=await navigator.wakeLock.request('screen')}catch(e){}}
 function vxSeats(){document.querySelectorAll('.seat[data-seat]').forEach(b=>{const S=C.st;b.classList.toggle('vxs',!!(VX.room&&S&&S.n&&VX.spk.has(S.n[+b.dataset.seat])))})}
 async function vxSet(f,m){const old=VX.meta;VX.meta={f,m};vxStep();vxRender();const r=await vxCall({op:'meta',f,m});if(r.err){VX.meta=old;vxStep();vxRender();toast(r.err)}}
-function vxRender(){const el=document.getElementById('s-vox');if(!el)return;const on=!!(PUBX&&CODE&&(C.me||(isHost&&H)));if(!on){el.hidden=true;return}el.hidden=false;let h='';const r=VX.room;
+function vxRender(){const el=document.getElementById('s-vox');if(!el)return;const on=!!(PUBX&&CODE&&(C.me||(isHost&&H&&H.mode==='god')));if(!on){el.hidden=true;return}el.hidden=false;let h='';const r=VX.room;
  if(!r)h='<button class="btn" id="vxJoin" style="width:100%"'+(VX.busy?' disabled':'')+'>'+(VX.busy?'در حال اتصال…':'🎙️ ورود به گفتگوی صوتی')+'</button><p class="mute" style="margin:6px 0 0;font-size:13px">'+(C.spec?'بیننده فقط می‌شنود.':'اول از تماس واتس‌اپ خارج شو. میکروفون بسته شروع می‌شود و سرِ نوبتت خودش باز می‌شود.')+'</p>';
  else{const [can,,why]=vxRule(),open=!!(VX.track&&!VX.track.isMuted),n=r.remoteParticipants.size+1,rc=r.state==='reconnecting'||r.state==='signalReconnecting';
-  h='<div class="row" style="flex-wrap:nowrap;gap:6px">'+(VX.track?'<button class="btn'+(open?' vxon':' ghost')+'" id="vxMic" style="flex:1"'+(can?'':' disabled')+'>'+(open?'🎙️ میکروفون باز است':can?'🔇 بسته — بزن تا باز شود':'🔇 '+esc(why))+'</button>':'<b style="flex:1">🔊 فقط شنیدن</b>')+(isHost?'<button class="btn ghost sm" id="vxMgr" aria-label="مدیریت صدا">🎚️</button>':'')+'<button class="btn ghost sm" id="vxLeave">خروج</button></div>';
+  h='<div class="row" style="flex-wrap:nowrap;gap:6px">'+(VX.track?'<button class="btn'+(open?' vxon':' ghost')+'" id="vxMic" style="flex:1"'+(can?'':' disabled')+'>'+(open?'🎙️ میکروفون باز است':can?'🔇 بسته — بزن تا باز شود':'🔇 '+esc(why))+'</button>':'<b style="flex:1">'+(VX.mw?'🎙️ اجازهٔ میکروفون را بده…':'🔊 فقط شنیدن')+'</b>')+(isHost?'<button class="btn ghost sm" id="vxMgr" aria-label="مدیریت صدا">🎚️</button>':'')+'<button class="btn ghost sm" id="vxLeave">خروج</button></div>';
   h+='<p class="mute" style="margin:6px 0 0;font-size:13px">'+(rc?'در حال وصل شدن دوباره…':fa(n)+' نفر در گفتگو'+(VX.spk.size?' — 🗣️ '+[...VX.spk].map(esc).join('، '):''))+(VX.meta.f?' — صحبت آزاد':'')+'</p>';
   if(!r.canPlaybackAudio)h+='<button class="btn sm" id="vxPlay">🔊 برای شنیدن صدا بزن</button>';
   if(isHost&&VX.mgr){const ps=[...r.remoteParticipants.values()].map(p=>[p.name,p.isMicrophoneEnabled]);
