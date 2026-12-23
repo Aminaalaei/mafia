@@ -422,7 +422,7 @@ function histHTML(){const S=C.st,ks=Object.keys(C.hist).map(Number).sort((a,b)=>
  const vmap=v=>{const m={};for(const [i,ts] of v||[])if(ts&&ts.length)m[i]=ts;return m};
  let h='<div class="htabs"><button class="chip'+(tab==='iq'?' on':'')+'" data-htab="iq">🔎 استعلام</button><button class="chip'+(tab!=='iq'?' on':'')+'" data-htab="vd">🗳 رأی‌ها</button></div>';
  if(tab==='iq'){const d=ks.filter(k=>C.hist[k].iq);if(!d.length)return h+'<p class="mute">هنوز رأی استعلامی ثبت نشده.</p>';
-  return h+d.map(k=>{const q=C.hist[k].iq;return '<div class="hd"><h4>روز '+ordn(k)+'</h4><p>👍 بله: '+QL(q.y)+'</p><p>👎 نه: '+QL(q.n)+'</p>'+(q.x&&q.x.length?'<p>⏳ رأی نداد: '+QL(q.x)+'</p>':'')+(q.m&&q.m.length?'<p class="mute">حق رأی نداشت (عددهای شب): '+QL(q.m)+'</p>':'')+(q.r?'<p><b>'+esc(q.r)+'</b></p>':'')+'</div>'}).join('')}
+  return h+d.flatMap(k=>[...(C.hist[k].iqs||[]),C.hist[k].iq].map((q,n,L)=>[k,q,L.length>1?' — استعلام '+fa(n+1):''])).map(([k,q,nn])=>{return '<div class="hd"><h4>روز '+ordn(k)+nn+'</h4><p>👍 بله: '+QL(q.y)+'</p><p>👎 نه: '+QL(q.n)+'</p>'+(q.x&&q.x.length?'<p>⏳ رأی نداد: '+QL(q.x)+'</p>':'')+(q.m&&q.m.length?'<p class="mute">حق رأی نداشت (عددهای شب): '+QL(q.m)+'</p>':'')+(q.r?'<p><b>'+esc(q.r)+'</b></p>':'')+'</div>'}).join('')}
  h+='<div class="htabs sub"><button class="chip'+(tab==='vd'?' on':'')+'" data-htab="vd">📅 به ترتیب روز</button><button class="chip'+(tab==='vp'?' on':'')+'" data-htab="vp">👤 به ترتیب نفر</button></div>';
  const vk=ks.filter(k=>{const x=C.hist[k];return (x.v1&&x.v1.length)||(x.v2&&x.v2.length)||(x.d&&x.d.length)||x.r});if(!vk.length)return h+'<p class="mute">هنوز رأی‌گیری‌ای انجام نشده.</p>';
  const who=order();
@@ -663,7 +663,7 @@ function hostRender(){const G=H;let h='';
   else if(ph.t==='night'){if(s==='intro')r+=B('toDay1','رفتن به روز اول');else r+=B('endStage','پایان زودتر این مرحله',1)}
   else{if(s==='morning')r+=B('cont',G.iqLeft>0&&ph.k>=2?'ادامه: رأی استعلام':'ادامه: صحبت‌ها');
    if((s==='morning'||s==='iq')&&ph.k>=2&&G.iqLeft>0)r+=B('iqYes','قبول استعلام (بدون رأی‌گیری)',1)+B('iqNo','رد استعلام',1);
-   if(ph.k>=1&&!((s==='morning'||s==='iq')&&ph.k>=2&&G.iqLeft>0))r+=B('iqGive','دادن استعلام بدون رأی‌گیری'+(G.iqLeft>0?'':' (اضافه)'),1);if(s==='iq')r+=B('closeIq','بستن رأی استعلام');
+   if(ph.k>=1&&!((s==='morning'||s==='iq')&&ph.k>=2&&G.iqLeft>0)){const x=G.iqLeft>0?'':' اضافه';if(s==='morning'||s==='talk')r+=B('iqOpen','🔎 رأی‌گیری استعلام'+x,1);r+=B('iqGive','دادن استعلام'+x+' بدون رأی‌گیری',1)}if(s==='iq')r+=B('closeIq','بستن رأی استعلام');
    if(s==='talk'||s==='def'){r+=B('spNext',s==='def'?'متهم بعدی':(G.sp<0?'شروع از نفر پیش‌فرض':'نفر بعد'),G.sp<0?1:0);if(G.sp>=0)r+=(G.tmr?B('tPlay','توقف تایمر',1):B('tPlay','▶ شروع تایمر '+esc(G.P[G.sp].n)))+B('tAdd','+۱۵ ثانیه',1);
     if(G.sp>=0&&s==='talk')r+=B('chal',G.P[G.sp].ch?'چالش استفاده شده':'چالش برای '+esc(G.P[G.sp].n),1)}
    if(s==='talk'){r+=B('dir','جهت: '+(G.dir===1?'ساعتگرد':'پادساعتگرد'),1)+(ph.k?B('toVote',ph.k===1&&G.set&&G.set.league?'پیش‌بینی لیگ و رأی‌گیری':'رفتن به رأی‌گیری'):B('toNight0','رفتن به شب معارفه'))}
