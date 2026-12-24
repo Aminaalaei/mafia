@@ -23,9 +23,9 @@ function suitOrder(h,tr){const have=SUITS.filter(s=>h.some(c=>suitOf(c)===s));le
   for(const s of left)go(o.concat(s),left.filter(x=>x!==s))};go([],have);return best[0]}
 function sortHand(h,tr){const O=suitOrder(h,tr),so=c=>isJ(c)?-1:O.indexOf(suitOf(c));return h.slice().sort((a,b)=>so(a)-so(b)||val(b)-val(a))}
 function legal(hand,trick,tr){if(!trick.length)return hand.slice();const led=eff(trick[0][1],tr);const f=hand.filter(c=>eff(c,tr)===led);return f.length?f:hand.slice()}
-/* the hakem must open the hand with a trump (free only if none is left in hand) */
+/* the hakem opens the hand with a card of the trump suit, never a joker; one is always kept back when discarding */
 const opening=h=>h.ph==='play'&&!h.trick.length&&h.tw[0]+h.tw[1]===0;
-function legalNow(h,s){const hand=h.H[s];if(opening(h)){const t=hand.filter(c=>eff(c,h.tr)===h.tr);if(t.length)return t}return legal(hand,h.trick,h.tr)}
+function legalNow(h,s){const hand=h.H[s];if(opening(h)){const t=hand.filter(c=>suitOf(c)===h.tr),x=hand.filter(c=>!isJ(c));if(t.length)return t;if(x.length)return x}return legal(hand,h.trick,h.tr)}
 function trickWinner(trick,tr){const led=eff(trick[0][1],tr);let best=null;for(const [s,c] of trick){const e=eff(c,tr);const score=(e===tr?1000:e===led?0:-1000)+val(c);if(best===null||score>best[1])best=[s,score]}return best[0]}
 function handResult(tak,bid,T,pen,ht){const opp=T-tak,r=[0,0],o=1-ht;let dbl=false;
  if(tak===T){r[ht]=2*T;r[o]=0}
@@ -53,7 +53,8 @@ function endHand(G){const h=G.h,ht=team(h.hk);
  G.sc=[G.sc[0]+r[0],G.sc[1]+r[1]];
  h.res={tak,opp:oppPts,r,dbl,sc:G.sc.slice()};h.ph='done';h.cur=null;
  G.hist.push({d:G.dealer,hk:h.hk,bid:h.bid,tr:h.tr,tak,opp:oppPts,r,T:h.T,sc:G.sc.slice()});
- const T=G.set.target;if(G.sc[0]>=T||G.sc[1]>=T){G.win=G.sc[0]===G.sc[1]?-1:G.sc[0]>G.sc[1]?0:1}
+ /* over when a team reaches the target, or leads by that much */
+ const T=G.set.target;if(G.sc[0]>=T||G.sc[1]>=T||Math.abs(G.sc[0]-G.sc[1])>=T){G.win=G.sc[0]===G.sc[1]?-1:G.sc[0]>G.sc[1]?0:1}
 }
 
 function applyOp(G,uid,b){const op=b.op,me=G.P[uid],isHost=uid===G.host,h=G.h;const E=m=>({err:m});
@@ -115,10 +116,10 @@ function applyOp(G,uid,b){const op=b.op,me=G.P[uid],isHost=uid===G.host,h=G.h;co
   let n=(h.cur+1)%4;while(h.passed.includes(n))n=(n+1)%4;h.cur=n;return{}}
  if(op==='disc'){if(h.ph!=='wid'||s!==h.hk)return E('الان نوبت خوابیدن کارت نیست.');
   const cs=Array.isArray(b.c)?b.c.map(String):[];if(new Set(cs).size!==h.W||cs.length!==h.W)return E('دقیقاً '+h.W+' کارت انتخاب کنید.');
-  if(!cs.every(c=>h.H[s].includes(c)))return E('کارت‌ها درست نیستند.');if(!SUITS.includes(b.tr))return E('حکم را انتخاب کنید.');
+  if(!cs.every(c=>h.H[s].includes(c)))return E('کارت‌ها درست نیستند.');if(!SUITS.includes(b.tr))return E('حکم را انتخاب کنید.');if(!h.H[s].some(c=>suitOf(c)===b.tr&&!cs.includes(c)))return E('همهٔ حکم‌ها را نمی‌شود خواباند؛ دست‌کم یک '+SN[b.tr]+' نگه دارید.');
   h.H[s]=h.H[s].filter(c=>!cs.includes(c));h.disc=cs;h.tr=b.tr;h.ph='play';h.cur=h.hk;L(G,G.P[uid].n+' با '+h.bid+' حاکم شد؛ حکم '+SN[h.tr]+'.');return{}}
  if(op==='play'){if(h.ph!=='play')return E('مرحلهٔ بازی نیست.');if(h.cur!==s)return E('نوبت شما نیست.');const c=String(b.c);
-  if(!h.H[s].includes(c))return E('این کارت دست شما نیست.');if(!legalNow(h,s).includes(c))return E(opening(h)?'حاکم باید اولین کارت را از حکم بازی کند.':'باید هم‌خال بازی کنید.');
+  if(!h.H[s].includes(c))return E('این کارت دست شما نیست.');if(!legalNow(h,s).includes(c))return E(opening(h)?(isJ(c)?'اولین کارت را نمی‌شود با جوکر شروع کرد.':'حاکم باید اولین کارت را از حکم بازی کند.'):'باید هم‌خال بازی کنید.');
   h.H[s]=h.H[s].filter(x=>x!==c);h.trick.push([s,c]);
   if(h.trick.length<4){h.cur=(s+1)%4;return{}}
   const w=trickWinner(h.trick,h.tr),t=team(w);h.tw[t]++;h.won[t].push(...h.trick.map(x=>x[1]));h.last={t:h.trick,w,at:Date.now(),k:h.tw[0]+h.tw[1]};h.trick=[];h.cur=w;

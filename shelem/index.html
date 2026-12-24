@@ -304,7 +304,7 @@ function lobby(){const H=isHost(),link=location.origin+location.pathname+'?r='+C
  <div class="seg" id="jk"><button data-j="0" class="${P.set.joker?'':'on'}" ${H?'':'disabled'}>بدون جوکر · ۱۶۵</button><button data-j="1" class="${P.set.joker?'on':''}" ${H?'':'disabled'}>با جوکر · ۲۰۰</button></div>
  <div class="setrow"><label for="tk">🎙️ صحبت صوتی در بازی<br><small class="mute">وسط بازی هم گرداننده می‌تواند باز یا بسته‌اش کند. چت نوشتاری همیشه باز است.</small></label><input type="checkbox" id="tk" ${talkOn()?'checked':''} ${H?'':'disabled'} style="width:26px;height:26px;flex:none"></div>
  <div class="setrow"><span>هر دستگاه فقط یک بازیکن<br><small class="mute">اگر دو گوشیِ هم‌مدل اشتباهی یکی حساب شدند، موقتاً خاموشش کنید.</small></span><input type="checkbox" id="od" ${P.set.oneDev!==false?'checked':''} ${H?'':'disabled'} style="width:26px;height:26px;flex:none"></div>
- <div class="setrow"><span>امتیاز پایان بازی</span><input type="number" id="tg" step="5" inputmode="numeric" value="${P.set.target}" ${H?'':'disabled'}></div>
+ <div class="setrow"><span>امتیاز پایان بازی<br><small class="mute">رسیدن یک تیم به این امتیاز، یا رسیدن اختلاف دو تیم به آن.</small></span><input type="number" id="tg" step="5" inputmode="numeric" value="${P.set.target}" ${H?'':'disabled'}></div>
  <div class="setrow" style="flex-wrap:wrap"><span>جریمهٔ نرسیدن به خوانده</span><select id="pn" ${H?'':'disabled'} style="min-height:44px;border-radius:12px;background:#06142a;border:1px solid #ffffff33;padding:0 8px">${[3,1,2].map(k=>`<option value="${k}" ${P.set.pen===k?'selected':''}>${PEN[k]}</option>`).join('')}</select></div>
  ${rulesHTML()}
  ${H?`<button class="btn red" id="go" style="width:100%;margin-top:14px;min-height:54px;font-size:18px" ${S.every(Boolean)?'':'disabled'}>شروع بازی</button>${S.every(Boolean)?'':'<p class="mute" style="text-align:center;margin:6px 0 0;font-size:13px">برای شروع باید هر چهار جا پر باشد.</p>'}`:'<p class="mute" style="text-align:center">منتظر شروع بازی توسط سازندهٔ اتاق…</p>'}</div>`;
@@ -326,7 +326,8 @@ function rulesHTML(){const j=P.set.joker;return `<details style="margin-top:8px"
  <li>${j?'۵۴ کارت (با جوکر بزرگ و کوچک). به هر نفر ۱۲ کارت و ۶ کارت کف.':'۵۲ کارت. به هر نفر ۱۲ کارت (چهارتا چهارتا) و ۴ کارت کف.'}</li>
  <li>امتیاز کارت‌ها: آس ۱۰، ده ۱۰، پنج ۵${j?'، جوکر بزرگ ۲۰، جوکر کوچک ۱۵':''}؛ هر دست (۴ کارت) ۵ امتیاز. کارت‌هایی که حاکم می‌خواباند هم یک دست حساب می‌شوند و مال حاکم است. جمع: ${j?'۲۰۰':'۱۶۵'}.</li>
  <li>خواندن از نفرِ بعد از پخش‌کننده شروع می‌شود، از ۱۰۰ و پنج‌تا پنج‌تا. کسی که پاس بدهد تا آخر آن دست بیرون است. اگر همه پاس بدهند، دوباره پخش می‌شود.</li>
- <li>بالاترین خواننده حاکم است: کارت‌های کف را برمی‌دارد، ${j?'۶':'۴'} کارت می‌خواباند و حکم را انتخاب می‌کند؛ دست اول را خودش شروع می‌کند و اولین کارتش باید حکم باشد (مگر هیچ حکمی در دستش نمانده باشد).</li>
+ <li>بالاترین خواننده حاکم است: کارت‌های کف را برمی‌دارد، ${j?'۶':'۴'} کارت می‌خواباند و حکم را انتخاب می‌کند؛ دست اول را خودش شروع می‌کند و اولین کارتش باید حکم باشد${j?'، ولی نه جوکر':''}. برای همین نمی‌تواند همهٔ حکم‌هایش را بخواباند.</li>
+ <li>بازی وقتی تمام می‌شود که یک تیم به ${fa(P.set.target)} برسد، یا اختلاف دو تیم به ${fa(P.set.target)} برسد؛ هر کدام زودتر شد.</li>
  <li>باید هم‌خال بازی کرد؛ اگر آن خال را نداری، هر کارتی آزاد است.${j?' جوکرها جزو حکم‌اند و از همهٔ حکم‌ها بالاترند (بزرگ از کوچک بالاتر).':''}</li>
  <li>اگر حاکم به خوانده برسد هر تیم امتیاز گرفته‌اش را می‌برد. اگر نرسد، خوانده از حاکم کم می‌شود (${PEN[P.set.pen]}) و تیم مقابل امتیازش را می‌برد. گرفتن همهٔ امتیازها شلم است و دوبرابر حساب می‌شود؛ شلمِ خوانده‌شده‌ای که نرسد همیشه دوبل منفی است.</li>
  <li>نوبت‌ها پادساعتگرد می‌چرخد و پخش‌کننده هر دست عوض می‌شود.</li>
@@ -370,7 +371,7 @@ function table(){const h=P.h,my=mySeat(),base=my<0?0:my,pos=s=>(s-base+4)%4;if(!
  vSeats();if(newDeal&&phase==='bid')dealFly();
  bindTable(h,my)}
 const opening=()=>{const h=P&&P.h;return !!(h&&h.ph==='play'&&!h.trick.length&&h.tw[0]+h.tw[1]===0)};
-const noMsg=()=>opening()?'حاکم باید اولین کارت را از حکم بازی کند.':'باید هم‌خال بازی کنید.';
+const noMsg=c=>opening()?c==='BJ'||c==='SJ'?'اولین کارت را نمی‌شود با جوکر شروع کرد.':'حاکم باید اولین کارت را از حکم بازی کند.':'باید هم‌خال بازی کنید.';
 function tbarHTML(h){if(P.paused)return '<div class="tbar idle"><span><b>⏸ بازی متوقف است</b></span></div>';if(!h.dl||h.cur==null||h.ph==='done')return '<div class="tbar idle"><span><b>—</b></span></div>';
  const nm=esc(pname(h.cur)),lbl=h.ph==='bid'?'نوبت خواندن: '+nm:h.ph==='wid'?nm+': خواباندن کارت‌ها و انتخاب حکم'+(h.ext?' (۴۰ ثانیهٔ اضافه)':''):h.auto?nm+': خودکار ⚡':'نوبت '+nm;
  return `<div class="tbar" data-dl="${h.dl}" data-ds="${h.ds||''}"><i></i><span><b>${lbl}</b><em class="tsec" style="font-style:normal"></em></span></div>`}
@@ -384,7 +385,7 @@ function actionHTML(h,my){const ph=h.ph;
  if(ph==='wid'&&h.hk===my){const W=h.W;return `<div class="act"><b>شما حاکم شدید با ${fa(h.bid)}</b><span class="cd" data-dl="${h.dl||''}"></span><p class="mute" style="margin:4px 0">کارت‌های کف (نقطهٔ فیروزه‌ای) به دستتان اضافه شد. ${fa(W)} کارت برای خواباندن انتخاب کنید (${fa(C.sel.length)} از ${fa(W)}) و حکم را بزنید.</p>
   <div class="suits">${['S','H','C','D'].map(s=>`<button class="${RED(s)?'r':''} ${C.tr===s?'on':''}" data-tr="${s}" aria-label="${SN[s]}">${SY[s]}</button>`).join('')}</div>
   <button class="btn red" id="dsc" style="width:100%;margin-top:10px;min-height:50px" ${C.sel.length===W&&C.tr?'':'disabled'}>خواباندن و شروع بازی${C.tr?' · حکم '+SN[C.tr]:''}</button></div>`}
- if(ph==='play'&&h.cur===my)return h.auto?`<div class="act" style="text-align:center"><b>فقط یک کارت مجاز دارید؛</b> <span class="mute">خودکار بازی می‌شود…</span></div>`:`<div class="act" style="text-align:center"><b>نوبت شماست.</b><span class="cd" data-dl="${h.dl||''}"></span><br><span class="mute">${opening()&&(D.ok||[]).some(c=>c.slice(-1)===h.tr||c==='BJ'||c==='SJ')?'<b>اولین کارت باید حکم باشد.</b> ':''}کارت را به بالا بکشید، یا دو بار رویش بزنید.</span></div>`;
+ if(ph==='play'&&h.cur===my)return h.auto?`<div class="act" style="text-align:center"><b>فقط یک کارت مجاز دارید؛</b> <span class="mute">خودکار بازی می‌شود…</span></div>`:`<div class="act" style="text-align:center"><b>نوبت شماست.</b><span class="cd" data-dl="${h.dl||''}"></span><br><span class="mute">${opening()?`<b>اولین کارت باید حکم باشد${h.T===200?'، نه جوکر':''}.</b> `:''}کارت را به بالا بکشید، یا دو بار رویش بزنید.</span></div>`;
  if(ph==='done'){const r=h.res,ht=h.hk%2,ok=r.tak>=h.bid;
   return `<div class="act res"><div class="big">${r.tak===h.T?'شلم! 🎉':ok?'حاکم به خوانده رسید':'حاکم نرسید'}</div>
   <p style="margin:4px 0">${esc(tname(ht))} با خواندن ${fa(h.bid)}، <b>${fa(r.tak)}</b> گرفتند · ${esc(tname(1-ht))}: <b>${fa(r.opp)}</b></p>
@@ -410,7 +411,7 @@ function bindTable(h,my){
  if(q('bm')){q('bm').onclick=()=>{C.bidV-=5;render()};q('bp').onclick=()=>{C.bidV+=5;render()};q('bd').onclick=()=>act({op:'bid',v:C.bidV});q('bsh').onclick=()=>act({op:'bid',v:h.T})}
  if(q('bpass'))q('bpass').onclick=()=>act({op:'bid',pass:1});
  document.querySelectorAll('[data-tr]').forEach(b=>b.onclick=()=>{C.tr=b.dataset.tr;render()});
- if(q('dsc'))q('dsc').onclick=async()=>{q('dsc').disabled=true;const r=await act({op:'disc',c:C.sel,tr:C.tr});if(!r.err)C.sel=[]};
+ if(q('dsc'))q('dsc').onclick=async()=>{if(!(D.hand||[]).some(c=>c.slice(-1)===C.tr&&!C.sel.includes(c))){toast('همهٔ حکم‌ها را نمی‌شود خواباند؛ دست‌کم یک '+SN[C.tr]+' نگه دارید.');return}q('dsc').disabled=true;const r=await act({op:'disc',c:C.sel,tr:C.tr});if(!r.err)C.sel=[]};
  if(q('nx'))q('nx').onclick=()=>act({op:'next',hn:h.id});
  if(q('pz'))q('pz').onclick=()=>act({op:'pause'});
  if(q('tkb'))q('tkb').onclick=()=>{q('tkb').disabled=true;act({op:'set',k:'talk',v:!talkOn()}).then(r=>{if(r.err)render()})};
@@ -421,11 +422,11 @@ function bindTable(h,my){
  const hand=q('hand');if(hand)hand.onclick=e=>{const el=e.target.closest('.card');if(!el)return;const c=el.dataset.c;
   if(h.ph==='wid'&&h.hk===my){const i=C.sel.indexOf(c);if(i>=0)C.sel.splice(i,1);else if(C.sel.length<h.W)C.sel.push(c);else toast('فقط '+fa(h.W)+' کارت؛ اول یکی را بردارید.');render();return}
   if(Date.now()-(C.swAt||0)<450)return;
-  if(h.ph==='play'){if(h.cur!==my){toast('هنوز نوبت شما نیست.');return}if(el.classList.contains('no')){toast(noMsg());return}
+  if(h.ph==='play'){if(h.cur!==my){toast('هنوز نوبت شما نیست.');return}if(el.classList.contains('no')){toast(noMsg(c));return}
    if(C.played===c)playCard(el,c);else{C.played=c;render()}}}
  if(hand&&h.ph==='play'){hand.onpointerdown=e=>{const el=e.target.closest('.card');if(!el)return;C.sw={el,c:el.dataset.c,x:e.clientX,y:e.clientY,done:0};try{el.setPointerCapture(e.pointerId)}catch(_){}};
   hand.onpointermove=e=>{const w=C.sw;if(!w||w.done)return;const dy=e.clientY-w.y;if(dy<-6)w.el.style.transform='translateY('+Math.max(dy,-70)+'px)';
-   if(dy<-45&&Math.abs(e.clientX-w.x)<70){w.done=1;C.swAt=Date.now();if(h.cur!==my){toast('هنوز نوبت شما نیست.');w.el.style.transform='';return}if(w.el.classList.contains('no')){toast(noMsg());w.el.style.transform='';return}playCard(w.el,w.c)}};
+   if(dy<-45&&Math.abs(e.clientX-w.x)<70){w.done=1;C.swAt=Date.now();if(h.cur!==my){toast('هنوز نوبت شما نیست.');w.el.style.transform='';return}if(w.el.classList.contains('no')){toast(noMsg(w.c));w.el.style.transform='';return}playCard(w.el,w.c)}};
   hand.onpointerup=hand.onpointercancel=()=>{const w=C.sw;C.sw=null;if(w&&!w.done)w.el.style.transform=''}}
  if(P.win!=null&&!C.winShown){C.winShown=true;winOverlay()}}
 function playCard(el,c){if(C.busy===c)return;C.busy=c;C.played=null;flyCard(el);el.style.visibility='hidden';act({op:'play',c}).then(r=>{C.busy=null;if(r.err){el.style.visibility='';render()}})}
