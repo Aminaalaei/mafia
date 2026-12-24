@@ -45,7 +45,7 @@ header.top{display:flex;align-items:center;justify-content:space-between;gap:8px
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .grow{flex:1}
 .hide{display:none!important}
-#toast{position:fixed;inset-inline:12px;bottom:14px;margin:auto;max-width:460px;background:#071629f0;border:1px solid var(--gold);border-radius:14px;padding:10px 14px;text-align:center;z-index:50;box-shadow:0 10px 30px #000a}
+#toast{position:fixed;inset-inline:12px;bottom:calc(78px + env(safe-area-inset-bottom));margin:auto;max-width:460px;background:#071629f0;border:1px solid var(--gold);border-radius:14px;padding:10px 14px;text-align:center;z-index:50;box-shadow:0 10px 30px #000a}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 /* lobby */
@@ -180,7 +180,13 @@ td small{display:block;color:var(--mut)}
 .log{font-size:12px;color:var(--mut);max-height:120px;overflow:auto}
 .log p{margin:2px 0}
 /* always within reach at the bottom of the screen */
-#devbar{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;gap:6px;align-items:center;overflow-x:auto;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:#071629f2;border-top:1px dashed var(--tq);font-size:13px}#devbar>*{flex:none}#devbar:not([hidden])~#app{padding-bottom:76px}
+#dock{position:fixed;left:0;right:0;bottom:0;z-index:20;background:#071629f5;border-top:1px solid #ffffff2a;padding-bottom:env(safe-area-inset-bottom)}#dock[hidden],#chat[hidden],#cbar[hidden]{display:none}#dock:not([hidden])~.wrap{padding-bottom:140px}
+#devbar{display:flex;gap:6px;align-items:center;overflow-x:auto;padding:6px 10px;border-bottom:1px dashed var(--tq);font-size:13px}#devbar>*{flex:none}
+#cbar{display:flex;gap:6px;align-items:center;padding:7px 10px;max-width:820px;margin:0 auto}#cbar button{flex:none;font-size:14px;font-weight:700;padding:0 12px;position:relative}#cbar .vs{flex:1;font-size:13px;line-height:1.35;color:var(--mut);overflow:hidden;max-height:2.7em}#cbar .on{background:#1f9d5c;border-color:#1f9d5c;color:#fff}#cbar .go{flex:1;background:var(--tq);border-color:var(--tq);color:#fff}
+#cbar .nb{position:absolute;top:-6px;left:-4px;min-width:20px;height:20px;border-radius:10px;background:var(--red);color:#fff;font-size:12px;line-height:20px;padding:0 5px}
+#chat{position:fixed;left:0;right:0;top:0;height:100%;z-index:45;background:var(--lapis2);display:flex;flex-direction:column}#chat>*{width:100%;max-width:640px;margin:0 auto}#chat .hd{display:flex;align-items:center;justify-content:space-between;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;border-bottom:1px solid #ffffff22}#chat h2{margin:0}#chL{flex:1;overflow-y:auto;padding:10px 12px;overscroll-behavior:contain}#chat form{display:flex;gap:8px;padding:8px 12px calc(8px + env(safe-area-inset-bottom));border-top:1px solid #ffffff22}#chat form input{flex:1}
+.ms{width:fit-content;max-width:82%;margin:0 0 8px;padding:5px 12px 7px;border-radius:14px;background:#ffffff17;overflow-wrap:anywhere}.ms.my{margin-inline-start:auto;background:#17666a}.ms b{display:block;font-size:12px;color:var(--gold2)}.ms small{font-size:11px;color:var(--mut)}
+#chT{display:block;border-radius:0;background:var(--gold);border:0;color:#2a1b00;font-weight:800}#chT[hidden]{display:none}.ptag .nm.vs{box-shadow:0 0 0 3px #1fd97a,0 0 14px #1fd97a}
 #devbar[hidden]{display:none}
 #devbar .chip{min-height:34px;font-size:13px}
 #devbar .chip.me{background:var(--tq);border-color:var(--tq);color:#fff}
@@ -189,10 +195,11 @@ details summary{cursor:pointer;font-weight:700;color:var(--gold2);min-height:36p
 </style>
 </head>
 <body>
+<div id="dock" hidden><div id="devbar" hidden></div><div id="cbar"></div></div>
+<div id="chat" hidden role="dialog" aria-label="چت"><div class="hd"><h2>💬 چت</h2><button id="chX" class="ghost">بستن</button></div><button id="chT" hidden>نوبت شماست — برگشت به میز</button><div id="chL"></div><form id="chF"><input type="text" id="chI" maxlength="200" autocomplete="off" enterkeyhint="send" aria-label="پیام" placeholder="پیام…"><button class="btn tq">ارسال</button></form></div>
 <div class="wrap">
  <header class="top"><h1 class="logo"><span class="st">♠</span>شلم آنلاین</h1><span class="pill" id="pill">در حال اتصال…</span></header>
  <div class="band"></div>
- <div id="devbar" hidden></div>
  <main id="app"><div class="panel"><p class="mute">در حال بارگذاری…</p></div></main>
 </div>
 <div id="toast" hidden></div>
@@ -232,7 +239,7 @@ function saveGame(){if(!P||!CODE||!P.players.find(x=>x.u===UID))return;const L0=
 function schedTick(){clearTimeout(C.tt);const h=P&&P.h;if(!h||!h.dl||P.st!=='play'||!P.players.find(x=>x.u===UID))return;const dl=h.dl;
  const ms=dl-sNow()+(h.auto?80:250)+Math.random()*(h.auto?150:700);C.tt=setTimeout(async()=>{const r=await call({op:'tick',dl});if(r&&r.noop&&P.h&&P.h.dl===dl)C.tt=setTimeout(()=>schedTick(),900)},Math.max(0,ms))}
 setInterval(()=>{document.querySelectorAll('.tbar[data-dl]').forEach(e=>{const dl=+e.dataset.dl,ds=+e.dataset.ds||dl-15000,now=sNow(),f=Math.max(0,Math.min(1,(now-ds)/Math.max(1,dl-ds))),s=Math.max(0,Math.ceil((dl-now)/1000));e.firstElementChild.style.width=(f*100).toFixed(1)+'%';e.classList.toggle('low',s<=5);const t=e.querySelector('.tsec'),tx=s>0?fa(s)+' ثانیه':'';if(t&&t.textContent!==tx)t.textContent=tx});document.querySelectorAll('.cd[data-dl]').forEach(e=>{const dl=+e.dataset.dl;if(!dl){e.textContent='';return}if(e.dataset.auto){e.textContent='⚡';return}const s=Math.max(0,Math.ceil((dl-sNow())/1000));const t=s>0?fa(s):'';if(e.textContent!==t)e.textContent=t;e.classList.toggle('low',s>0&&s<=5)})},250);
-function setPriv(d){D=d||{};render()}
+function setPriv(d){D=d||{};chNew();render()}
 async function refetch(){if(!sb||!CODE)return;const [a,b]=await Promise.all([sb.from('sh_rooms').select('pub').eq('id',CODE).maybeSingle(),sb.from('sh_priv').select('data').eq('room_id',CODE).eq('uid',UID).maybeSingle()]);
  if(a.data){PV=0;setPub(a.data.pub)}else if(!a.error){$('#app').innerHTML='<div class="panel"><h2>این اتاق پیدا نشد</h2><p class="mute">لینک را دوباره از سازندهٔ اتاق بگیرید.</p><a class="btn" style="display:inline-flex;align-items:center;padding:0 16px;text-decoration:none" href="'+location.pathname+'">ساخت اتاق تازه</a></div>';return}
  setPriv(b.data?b.data.data:{})}
@@ -266,7 +273,7 @@ function devbar(){const el=$('#devbar');if(!CODE||!P||!(P.set.test||SLOT)){el.hi
  if(el._h!==h){el._h=h;el.innerHTML=h}el.hidden=false}
 /* same place on the page after switching to another player */
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#devbar a'))try{sessionStorage.setItem('shelem-y',String(scrollY))}catch(_){}});
-function render(){devbar();const app=$('#app'),k=screenKey(),ae=document.activeElement;
+function render(){devbar();dock();const app=$('#app'),k=screenKey(),ae=document.activeElement;
  if(k===LASTK&&ae&&app.contains(ae)&&(ae.tagName==='INPUT'||ae.tagName==='SELECT')){PEND=true;return}
  PEND=false;LASTK=k;
  if(!CODE)return home();
@@ -346,7 +353,7 @@ function table(){const h=P.h,my=mySeat(),base=my<0?0:my,pos=s=>(s-base+4)%4;if(!
   const lb=[...h.bids].reverse().find(x=>x[0]===s);let bub='';
   if(phase==='bid'&&lb)bub=lb[1]?`<span class="bub">${fa(lb[1])}</span>`:`<span class="bub pass">پاس</span>`;
   const bd=[];if(P.dealer===s)bd.push('<span>🂠 پخش</span>');if(h.hk===s)bd.push(`<span style="color:var(--gold2)">👑 ${fa(h.bid)}</span>`);
-  return `<div class="ptag pos${p} t${s%2} ${turn?'turn':''}">${p===0?'':`<div class="backs">${'<i></i>'.repeat(Math.min(h.cnt[s],12))}</div>`}<div class="nm"><span class="dot ${online(u)?'on':''}"></span>${esc(pname(s))}${my?' (شما)':''}</div><div class="bd">${bd.join('')}${bub}${turn&&h.dl?`<span class="cd" data-dl="${h.dl}" data-auto="${h.auto?1:''}"></span>`:''}</div></div>`};
+  return `<div class="ptag pos${p} t${s%2} ${turn?'turn':''}">${p===0?'':`<div class="backs">${'<i></i>'.repeat(Math.min(h.cnt[s],12))}</div>`}<div class="nm" data-u="${u}"><span class="dot ${online(u)?'on':''}"></span>${esc(pname(s))}${my?' (شما)':''}</div><div class="bd">${bd.join('')}${bub}${turn&&h.dl?`<span class="cd" data-dl="${h.dl}" data-auto="${h.auto?1:''}"></span>`:''}</div></div>`};
  const lk=h.last?h.id+'-'+h.last.k:null;if(C.seenK===undefined)C.seenK=lk;
  if(lk&&lk!==C.seenK){C.seenK=lk;C.collUntil=Date.now()+1350;setTimeout(()=>{const t=document.querySelector('.trick.old');if(t)t.classList.add('gone')},650);setTimeout(()=>render(),1420)}
  let mid='';
@@ -372,7 +379,7 @@ function table(){const h=P.h,my=mySeat(),base=my<0?0:my,pos=s=>(s-base+4)%4;if(!
  html+=chartHTML()+histHTML();
  html+=`<div class="panel"><details><summary>رویدادها و قوانین</summary><div class="log">${P.log.map(x=>'<p>'+esc(x.t)+'</p>').join('')}</div>${rulesHTML()}${isHost()?'<div class="grid2"><button class="ghost" id="tolobby">بازگشت به میز و یارکشی</button><button class="ghost" id="restart">شروع دوبارهٔ بازی</button></div>':''}</details></div>`;
  $('#app').innerHTML=html;
- if(newDeal&&phase==='bid')dealFly();
+ vSeats();if(newDeal&&phase==='bid')dealFly();
  bindTable(h,my)}
 function tbarHTML(h){if(P.paused)return '<div class="tbar idle"><span><b>⏸ بازی متوقف است</b></span></div>';if(!h.dl||h.cur==null||h.ph==='done')return '<div class="tbar idle"><span><b>—</b></span></div>';
  const nm=esc(pname(h.cur)),lbl=h.ph==='bid'?'نوبت خواندن: '+nm:h.ph==='wid'?nm+': خواباندن کارت‌ها و انتخاب حکم'+(h.ext?' (۲۰ ثانیهٔ اضافه)':''):h.auto?nm+': خودکار ⚡':'نوبت '+nm;
@@ -445,6 +452,58 @@ function winOverlay(){const w=P.win,ov=document.createElement('div');ov.classNam
 document.addEventListener('click',e=>{const b=e.target.closest('[data-ap],[data-rj]');if(!b||$('#tbl'))return;act({op:'approve',u:b.dataset.ap||b.dataset.rj,ok:!!b.dataset.ap})});
 document.addEventListener('focusout',()=>setTimeout(()=>{if(PEND)render()},0));
 let rt=null;window.addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(P&&P.st==='play')render()},200)});
+
+/* ---------- text chat and voice room ---------- */
+const member=()=>!!(CODE&&P&&UID&&P.players.find(x=>x.u===UID)&&!D.gone);
+const CHK=()=>'shelem-seen-'+CODE+SLOT;
+let CHM=null;
+function chNew(){const L=D.chat;if(!L)return;const top=L.length?L[L.length-1].i:0,open=!$('#chat').hidden;
+ if(CHM!=null&&top>CHM&&!open){const m=L[L.length-1];if(m.u!==UID)toast('💬 '+m.n+': '+m.t)}
+ CHM=top;if(open)chDraw()}
+function chDraw(){const L=D.chat||[],el=$('#chL'),end=el.scrollHeight-el.scrollTop-el.clientHeight<80;
+ const h=L.length?L.map(m=>`<div class="ms ${m.u===UID?'my':''}">${m.u===UID?'':`<b>${esc(m.n)}</b>`}<span dir="auto">${esc(m.t)}</span> <small>${new Date(m.a).toLocaleTimeString('fa-IR',{hour:'2-digit',minute:'2-digit'})}</small></div>`).join(''):'<p class="mute" style="text-align:center">هنوز پیامی نیست.</p>';
+ if(el._h!==h){el._h=h;el.innerHTML=h;if(end||(L.length&&L[L.length-1].u===UID))el.scrollTop=el.scrollHeight}
+ if(L.length)LS.set(CHK(),L[L.length-1].i);dock()}
+function chFit(){const v=window.visualViewport,c=$('#chat');if(v&&!c.hidden){c.style.top=v.offsetTop+'px';c.style.height=v.height+'px';const l=$('#chL');l.scrollTop=l.scrollHeight}}
+if(window.visualViewport){visualViewport.addEventListener('resize',chFit);visualViewport.addEventListener('scroll',chFit)}
+function chOpen(){$('#chat').hidden=false;document.documentElement.style.overflow='hidden';try{history.pushState({ch:1},'')}catch(e){}chDraw();chFit();$('#chL').scrollTop=1e9}
+function chClose(pop){if($('#chat').hidden)return;$('#chat').hidden=true;document.documentElement.style.overflow='';$('#chI').blur();if(!pop&&history.state&&history.state.ch)history.back();dock()}
+window.addEventListener('popstate',()=>chClose(true));
+$('#chX').onclick=()=>chClose();$('#chT').onclick=()=>chClose();
+$('#chF').onsubmit=async e=>{e.preventDefault();const i=$('#chI'),t=i.value.trim();if(!t)return;i.value='';const r=await act({op:'chat',t});if(r.err&&!i.value)i.value=t};
+const VX={room:null,track:null,busy:0,err:'',spk:new Set(),tried:0,ch:Date.now()};
+const VK=()=>'shelem-vox-'+CODE+SLOT;
+const VXLIB='https://cdn.jsdelivr.net/npm/livekit-client@2.26.3/dist/livekit-client.umd.min.js';
+const vLib=()=>window.LivekitClient?Promise.resolve():VX.lib||(VX.lib=new Promise((ok,no)=>{const s=document.createElement('script');s.src=VXLIB;s.onload=()=>ok();s.onerror=()=>{VX.lib=null;s.remove();no({m:'بخش صدا بارگذاری نشد؛ اینترنت را بررسی کن.'})};document.head.appendChild(s)}));
+/* everyone in the room joins the talk by itself, once per visit; not in a trial with several players on one phone */
+function vAuto(){if(VX.tried||!member())return;VX.tried=1;if(P.set.test||SLOT||P.win!=null||LS.get(VK(),1)===0)return;vJoin()}
+async function vJoin(){if(VX.busy||VX.room)return;VX.busy=1;VX.err='';VX.ch=Date.now();dock();let room=null;
+ try{await vLib();const K=window.LivekitClient,E=K.RoomEvent,t=await call({op:'voice'});if(t.err)throw{m:t.err};
+  room=new K.Room({adaptiveStream:false,dynacast:false});
+  room.on(E.TrackSubscribed,(tr,pb,p)=>{if(tr.kind!=='audio')return;const a=tr.attach();a.dataset.vx=p.identity;a.style.display='none';document.body.appendChild(a)}).on(E.TrackUnsubscribed,tr=>tr.detach().forEach(a=>a.remove()))
+   .on(E.ActiveSpeakersChanged,ps=>{VX.spk=new Set(ps.map(p=>p.identity));if(ps.length)VX.ch=Date.now();vSeats();dock()}).on(E.Disconnected,()=>{if(VX.room===room)vClean('گفتگو قطع شد؛ دوباره وارد شو.')});
+  for(const e of [E.ParticipantConnected,E.ParticipantDisconnected,E.TrackMuted,E.TrackUnmuted,E.Reconnecting,E.Reconnected,E.AudioPlaybackStatusChanged])room.on(e,()=>dock());
+  await Promise.race([room.connect(t.url,t.token),new Promise((_,no)=>setTimeout(()=>no({m:'وصل نشد؛ دوباره امتحان کن.'}),40000))]);
+  VX.room=room;LS.set(VK(),1);room.startAudio().catch(()=>{});dock();
+  let tr=null;try{tr=await K.createLocalAudioTrack({echoCancellation:true,noiseSuppression:true,autoGainControl:true});if(VX.room!==room){tr.stop();return}if(LS.get('shelem-mic',1)===0)await tr.mute();await room.localParticipant.publishTrack(tr,{source:'microphone'});if(VX.room!==room){tr.stop();return}VX.track=tr}
+  catch(e){if(tr)tr.stop();if(VX.room===room)VX.err='میکروفون در دسترس نیست؛ فقط می‌شنوی.'}}
+ catch(e){if(room)room.disconnect().catch(()=>{});VX.room=null;VX.err=e&&e.m||'وصل نشد. شاید سهمیهٔ رایگان صدا در این ماه تمام شده یا اینترنت ضعیف است.'}
+ finally{VX.busy=0;dock()}}
+function vClean(err){const t=VX.track;VX.room=null;VX.track=null;VX.spk=new Set();VX.err=err||'';if(t)t.stop();document.querySelectorAll('audio[data-vx]').forEach(a=>a.remove());vSeats();dock()}
+function vLeave(msg){const r=VX.room;vClean(msg);if(r)r.disconnect().catch(()=>{})}
+async function vMic(){const t=VX.track;if(!t||VX.mb)return;VX.mb=1;try{if(t.isMuted)await t.unmute();else await t.mute();LS.set('shelem-mic',t.isMuted?0:1)}catch(e){VX.err='میکروفون باز نشد؛ صفحه را تازه کن.'}VX.mb=0;dock()}
+function vSeats(){document.querySelectorAll('.ptag .nm[data-u]').forEach(e=>e.classList.toggle('vs',VX.spk.has(e.dataset.u)))}
+function dock(){const d=$('#dock'),on=member();d.hidden=!on&&$('#devbar').hidden;const c=$('#cbar');c.hidden=!on;if(!on)return;vAuto();
+ const seen=LS.get(CHK(),0),un=(D.chat||[]).filter(m=>m.i>seen&&m.u!==UID).length,r=VX.room,open=!!(VX.track&&!VX.track.isMuted);let h='';
+ if(!r)h=`<button class="go" data-v="join" ${VX.busy?'disabled':''}>${VX.busy?'در حال اتصال…':'🎙️ ورود به گفتگو'}</button>`+(VX.err?`<span class="vs">${esc(VX.err)}</span>`:'');
+ else{const nm=[...VX.spk].map(u=>{const p=P.players.find(x=>x.u===u);return p?p.n:''}).filter(Boolean);
+  h=(VX.track?`<button class="${open?'on':''}" data-v="mic">${open?'🎙️ باز است':'🔇 بسته است'}</button>`:'')+`<span class="vs">${r.state==='connected'?(nm.length?'🗣️ '+nm.map(esc).join('، '):VX.err?esc(VX.err):r.canPlaybackAudio===false?'برای شنیدن صدا یک بار صفحه را بزن':fa(r.remoteParticipants.size+1)+' نفر در گفتگو'):'در حال وصل شدن دوباره…'}</span><button data-v="leave">خروج</button>`}
+ h+=`<button data-v="chat">💬 چت${un?`<span class="nb">${fa(un)}</span>`:''}</button>`;if(c._h!==h){c._h=h;c.innerHTML=h}
+ $('#chT').hidden=!(P.st==='play'&&!P.paused&&P.h&&P.h.ph!=='done'&&P.h.cur===mySeat()&&mySeat()>=0)}
+$('#cbar').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;const v=b.dataset.v;if(v==='join')vJoin();else if(v==='mic')vMic();else if(v==='chat')chOpen();else{LS.set(VK(),0);vLeave()}});
+for(const ev of ['click','touchend'])document.addEventListener(ev,()=>{if(VX.room&&!VX.room.canPlaybackAudio)VX.room.startAudio().catch(()=>{})});
+/* a forgotten open page must not use up the monthly voice minutes */
+setInterval(()=>{if(!VX.room)return;if(VX.pv!==PV){VX.pv=PV;VX.ch=Date.now()}if(Date.now()-VX.ch>1200000)vLeave('چون مدتی خبری نبود، گفتگو بسته شد.')},30000);
 
 /* ---------- start ---------- */
 (async()=>{

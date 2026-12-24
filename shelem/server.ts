@@ -78,6 +78,8 @@ function applyOp(G,uid,b){const op=b.op,me=G.P[uid],isHost=uid===G.host,h=G.h;co
   if(b.k==='joker')G.set.joker=!!b.v;else if(b.k==='target'){const v=Math.round(+b.v/5)*5;if(v>=100&&v<=20000)G.set.target=v}else if(b.k==='pen'&&[1,2,3].includes(+b.v))G.set.pen=+b.v;else if(b.k==='oneDev')G.set.oneDev=!!b.v;else if(b.k==='test')G.set.test=!!b.v;return{}}
  if(op==='start'){if(!isHost)return E('فقط سازندهٔ اتاق.');if(G.seats.some(x=>!x))return E('هر چهار جای میز باید پر باشد.');startGame(G);return{}}
  if(op==='lobby'){if(!isHost)return E('فقط سازندهٔ اتاق.');G.st='lobby';G.h=null;G.win=null;return{}}
+ /* text chat: kept with the room, sent only to those in it (never in the public row) */
+ if(op==='chat'){if(!me)return E('اول وارد اتاق شوید.');const t=String(b.t||'').replace(/\s+/g,' ').trim().slice(0,200);if(!t)return{noop:1};const now=Date.now(),Q=G.chat||(G.chat=[]);if(Q.some(x=>x.u===uid&&now-x.a<700))return E('کمی آهسته‌تر.');G.cid=(G.cid||0)+1;Q.push({i:G.cid,u:uid,n:me.n,t,a:now});if(Q.length>30)Q.splice(0,Q.length-30);return{}}
  const s=seatOf(G,uid);
  if(op==='pause'){if(G.st!=='play'||!h)return E('بازی در جریان نیست.');if(seatOf(G,uid)<0&&!isHost)return E('فقط بازیکن‌ها.');if(G.paused)return{};G.paused=1;h.dl=null;L(G,'⏸ '+me.n+' بازی را متوقف کرد.');return{noop2:1}}
  if(op==='resume'){if(!G.paused)return{};if(seatOf(G,uid)<0&&!isHost)return E('فقط بازیکن‌ها.');G.paused=0;if(h)h.tk=null;L(G,'▶ '+me.n+' بازی را ادامه داد.');return{}}
@@ -128,7 +130,7 @@ function views(G){const players=Object.entries(G.P).map(([u,p])=>({u,n:p.n,s:G.s
  if(h){const pt=[0,1].map(t=>h.won[t].reduce((a,c)=>a+pts(c),0)+5*h.tw[t]);
   hp={id:h.id,ph:h.ph,W:h.W,T:h.T,cnt:h.H.map(x=>x.length),bids:h.bids,passed:h.passed,cur:h.cur,high:h.high,hk:h.hk,bid:h.bid,tr:h.tr,trick:h.trick,last:h.last,tw:h.tw,pt,res:h.res,dl:h.dl||null,ds:h.ds||null,ext:h.ext||0,auto:h.auto||0,disc:h.ph==='done'?h.disc:null,at:h.at}}
  const pub={host:G.host,st:G.st,set:G.set,players,seats:G.seats,req:G.req.map(r=>({u:r.u,n:r.n})),sc:G.sc,hist:G.hist,dealer:G.dealer,h:hp,log:G.log.slice(0,15),win:G.win,paused:G.paused||0};
- const priv={};for(const u of Object.keys(G.P)){const s=G.seats.indexOf(u);const d={me:G.P[u].n};
+ const priv={};for(const u of Object.keys(G.P)){const s=G.seats.indexOf(u);const d={me:G.P[u].n,chat:G.chat||[]};
   if(h&&s>=0){d.hand=sortHand(h.H[s],h.tr);d.hid=h.id;if(h.ph==='wid'&&s===h.hk)d.wid=h.wid;if(h.ph==='play'&&h.cur===s)d.ok=legal(h.H[s],h.trick,h.tr)}
   priv[u]=d}
  for(const u of G._rej||[])if(!priv[u])priv[u]={rej:1};
@@ -141,6 +143,11 @@ const db=createClient(SB_URL,SB_KEY,{auth:{persistSession:false,autoRefreshToken
 const CORS={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization, x-client-info, apikey, content-type','Access-Control-Allow-Methods':'POST, OPTIONS'};
 const J=(o,s=200)=>new Response(JSON.stringify(o),{status:s,headers:{...CORS,'Content-Type':'application/json'}});
 const roomCode=()=>{const al='abcdefghjkmnpqrstuvwxyz23456789',r=crypto.getRandomValues(new Uint8Array(6));return [...r].map(x=>al[x%al.length]).join('')};
+/* pass for the room's voice chat (LiveKit) */
+const env=k=>(Deno.env.get(k)||'').trim(),enc=t=>new TextEncoder().encode(t);
+const b64u=b=>{let s='';for(const x of new Uint8Array(b))s+=String.fromCharCode(x);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+async function voicePass(code,uid,name){const now=Math.floor(Date.now()/1000),body=b64u(enc(JSON.stringify({alg:'HS256',typ:'JWT'})))+'.'+b64u(enc(JSON.stringify({iss:env('LIVEKIT_API_KEY'),nbf:now-10,exp:now+21600,sub:uid,name,video:{room:'shelem-'+code,roomJoin:true,canSubscribe:true,canPublish:true,canPublishSources:['microphone'],canPublishData:false}})));
+ const key=await crypto.subtle.importKey('raw',enc(env('LIVEKIT_API_SECRET')),{name:'HMAC',hash:'SHA-256'},false,['sign']);return body+'.'+b64u(await crypto.subtle.sign('HMAC',key,enc(body)))}
 function diffPriv(G,priv){const out=[],ps=G._ps||{};for(const u in priv){const s=JSON.stringify(priv[u]);if(ps[u]!==s){out.push([u,priv[u]]);ps[u]=s}}
  for(const u of G._clear||[]){if(!priv[u]){out.push([u,{gone:1}]);delete ps[u]}}
  for(const u in ps){if(!priv[u]&&!(G._clear||[]).includes(u)){out.push([u,{}]);delete ps[u]}}G._clear=[];G._ps=ps;return out}
@@ -166,6 +173,9 @@ Deno.serve(async req=>{
     return J({code})}
    return J({err:'ساخت اتاق ناموفق بود.'},500)}
   const code=String(body.room||'');if(!/^[a-z0-9]{6}$/.test(code))return J({err:'کد اتاق درست نیست.'},400);
+  if(body.op==='voice'){const url=env('LIVEKIT_URL');if(!/^wss:\/\/[a-z0-9.-]+\/?$/i.test(url)||!env('LIVEKIT_API_KEY')||!env('LIVEKIT_API_SECRET'))return J({err:'کلیدهای گفتگوی صوتی در سرور کامل نیست.'});
+   const {data:row}=await db.from('sh_secret').select('g').eq('id',code).maybeSingle(),me=row&&row.g&&row.g.P[uid];if(!me)return J({err:'اول وارد اتاق شوید.'});
+   return J({url,token:await voicePass(code,uid,me.n)})}
   for(let t=0;t<8;t++){
    const {data:row,error:re}=await db.from('sh_secret').select('g,ver').eq('id',code).maybeSingle();
    if(re)return J({err:re.message},500);if(!row)return J({err:'این اتاق پیدا نشد.'},404);
