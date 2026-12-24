@@ -16,8 +16,16 @@ const TOTAL=j=>j?200:165;
 const nameOk=s=>String(s||'').replace(/\s+/g,' ').trim().slice(0,20);
 const SN={S:'پیک',H:'دل',C:'گشنیز',D:'خشت'};
 function deck(j){const d=[];for(const s of SUITS)for(const r of RANKS)d.push(r+s);if(j)d.push('BJ','SJ');return d}
-function sortHand(h,tr){const so=c=>{if(isJ(c))return -1;const s=suitOf(c);if(tr&&s===tr)return 0;return 1+SUITS.indexOf(s)};return h.slice().sort((a,b)=>so(a)-so(b)||val(b)-val(a))}
+/* suits side by side in alternating colours (red, black, red...) whenever the hand allows it; trump first if that costs nothing */
+const redS=s=>s==='H'||s==='D';
+function suitOrder(h,tr){const have=SUITS.filter(s=>h.some(c=>suitOf(c)===s));let best=null;
+ const go=(o,left)=>{if(!left.length){let q=0;for(let i=1;i<o.length;i++)if(redS(o[i])===redS(o[i-1]))q+=10;if(tr&&o.includes(tr)&&o[0]!==tr)q+=1;if(!best||q<best[1])best=[o,q];return}
+  for(const s of left)go(o.concat(s),left.filter(x=>x!==s))};go([],have);return best[0]}
+function sortHand(h,tr){const O=suitOrder(h,tr),so=c=>isJ(c)?-1:O.indexOf(suitOf(c));return h.slice().sort((a,b)=>so(a)-so(b)||val(b)-val(a))}
 function legal(hand,trick,tr){if(!trick.length)return hand.slice();const led=eff(trick[0][1],tr);const f=hand.filter(c=>eff(c,tr)===led);return f.length?f:hand.slice()}
+/* the hakem must open the hand with a trump (free only if none is left in hand) */
+const opening=h=>h.ph==='play'&&!h.trick.length&&h.tw[0]+h.tw[1]===0;
+function legalNow(h,s){const hand=h.H[s];if(opening(h)){const t=hand.filter(c=>eff(c,h.tr)===h.tr);if(t.length)return t}return legal(hand,h.trick,h.tr)}
 function trickWinner(trick,tr){const led=eff(trick[0][1],tr);let best=null;for(const [s,c] of trick){const e=eff(c,tr);const score=(e===tr?1000:e===led?0:-1000)+val(c);if(best===null||score>best[1])best=[s,score]}return best[0]}
 function handResult(tak,bid,T,pen,ht){const opp=T-tak,r=[0,0],o=1-ht;let dbl=false;
  if(tak===T){r[ht]=2*T;r[o]=0}
@@ -88,8 +96,8 @@ function applyOp(G,uid,b){const op=b.op,me=G.P[uid],isHost=uid===G.host,h=G.h;co
   if(Date.now()>h.dl+45000){h.tk=null;return{}}
   const cu=G.seats[h.cur];
   if(h.ph==='bid')return applyOp(G,cu,{op:'bid',pass:1});
-  if(h.ph==='play'){const ok=legal(h.H[h.cur],h.trick,h.tr),sc=c=>(eff(c,h.tr)===h.tr?1000:0)+val(c);const pick=h.auto?ok[0]:ok.slice().sort((a,c)=>sc(a)-sc(c))[0];return applyOp(G,cu,{op:'play',c:pick})}
-  if(h.ph==='wid'){if(!h.ext){h.ext=1;h.ds=Date.now();h.dl=h.ds+20000;L(G,G.P[cu].n+' ۲۰ ثانیهٔ دیگر برای خواباندن و انتخاب حکم دارد.');return{}}
+  if(h.ph==='play'){const ok=legalNow(h,h.cur),sc=c=>(eff(c,h.tr)===h.tr?1000:0)+val(c);const pick=h.auto?ok[0]:ok.slice().sort((a,c)=>sc(a)-sc(c))[0];return applyOp(G,cu,{op:'play',c:pick})}
+  if(h.ph==='wid'){if(!h.ext){h.ext=1;h.ds=Date.now();h.dl=h.ds+40000;L(G,G.P[cu].n+' ۴۰ ثانیهٔ دیگر برای خواباندن و انتخاب حکم دارد.');return{}}
    const hand=h.H[h.hk],cnt={S:0,H:0,C:0,D:0};
    const disc=hand.slice().sort((a,c)=>(isJ(a)-isJ(c))||((pts(a)>0)-(pts(c)>0))||(val(a)-val(c))).slice(0,h.W);
    for(const c of hand)if(!disc.includes(c)&&!isJ(c))cnt[suitOf(c)]+=1+val(c)/100;
@@ -110,7 +118,7 @@ function applyOp(G,uid,b){const op=b.op,me=G.P[uid],isHost=uid===G.host,h=G.h;co
   if(!cs.every(c=>h.H[s].includes(c)))return E('کارت‌ها درست نیستند.');if(!SUITS.includes(b.tr))return E('حکم را انتخاب کنید.');
   h.H[s]=h.H[s].filter(c=>!cs.includes(c));h.disc=cs;h.tr=b.tr;h.ph='play';h.cur=h.hk;L(G,G.P[uid].n+' با '+h.bid+' حاکم شد؛ حکم '+SN[h.tr]+'.');return{}}
  if(op==='play'){if(h.ph!=='play')return E('مرحلهٔ بازی نیست.');if(h.cur!==s)return E('نوبت شما نیست.');const c=String(b.c);
-  if(!h.H[s].includes(c))return E('این کارت دست شما نیست.');if(!legal(h.H[s],h.trick,h.tr).includes(c))return E('باید هم‌خال بازی کنید.');
+  if(!h.H[s].includes(c))return E('این کارت دست شما نیست.');if(!legalNow(h,s).includes(c))return E(opening(h)?'حاکم باید اولین کارت را از حکم بازی کند.':'باید هم‌خال بازی کنید.');
   h.H[s]=h.H[s].filter(x=>x!==c);h.trick.push([s,c]);
   if(h.trick.length<4){h.cur=(s+1)%4;return{}}
   const w=trickWinner(h.trick,h.tr),t=team(w);h.tw[t]++;h.won[t].push(...h.trick.map(x=>x[1]));h.last={t:h.trick,w,at:Date.now(),k:h.tw[0]+h.tw[1]};h.trick=[];h.cur=w;
@@ -119,10 +127,10 @@ function applyOp(G,uid,b){const op=b.op,me=G.P[uid],isHost=uid===G.host,h=G.h;co
 
 function turnKey(h){return h?[h.id,h.ph,h.cur,h.bids.length,h.trick.length,h.tw[0]+h.tw[1]].join('|'):''}
 function setTimer(G){const h=G.h;if(!h||G.st!=='play')return;if(G.paused){h.dl=null;return}const k=turnKey(h);if(h.tk===k)return;h.tk=k;h.auto=0;const now=Date.now();h.ds=now;
- if(h.ph==='bid')h.dl=now+15000;
- else if(h.ph==='wid'){h.ext=0;h.dl=now+30000}
- else if(h.ph==='play'){const hand=h.H[h.cur],ok=legal(hand,h.trick,h.tr),lead=!h.trick.length,anim=lead&&h.last?1300:0;
-  if(ok.length===1&&(!lead||hand.length===1)){h.auto=1;h.dl=now+(lead?1700:900)}else h.dl=now+(lead?15000:10000)+anim}
+ if(h.ph==='bid')h.dl=now+30000;
+ else if(h.ph==='wid'){h.ext=0;h.dl=now+60000}
+ else if(h.ph==='play'){const hand=h.H[h.cur],ok=legalNow(h,h.cur),lead=!h.trick.length,anim=lead&&h.last?1300:0;
+  if(ok.length===1&&(!lead||hand.length===1)){h.auto=1;h.dl=now+(lead?1700:900)}else h.dl=now+(lead?30000:20000)+anim}
  else h.dl=null}
 function step(G,uid,b){const r=applyOp(G,uid,b);if(!r.err&&!r.noop)setTimer(G);return r}
 function views(G){const players=Object.entries(G.P).map(([u,p])=>({u,n:p.n,s:G.seats.indexOf(u),w:p.spec?1:0}));const h=G.h;let hp=null;
@@ -130,7 +138,7 @@ function views(G){const players=Object.entries(G.P).map(([u,p])=>({u,n:p.n,s:G.s
   hp={id:h.id,ph:h.ph,W:h.W,T:h.T,cnt:h.H.map(x=>x.length),bids:h.bids,passed:h.passed,cur:h.cur,high:h.high,hk:h.hk,bid:h.bid,tr:h.tr,trick:h.trick,last:h.last,tw:h.tw,pt,res:h.res,dl:h.dl||null,ds:h.ds||null,ext:h.ext||0,auto:h.auto||0,disc:h.ph==='done'?h.disc:null,at:h.at}}
  const pub={host:G.host,st:G.st,set:G.set,players,seats:G.seats,req:G.req.map(r=>({u:r.u,n:r.n})),sc:G.sc,hist:G.hist,dealer:G.dealer,h:hp,log:G.log.slice(0,15),win:G.win,paused:G.paused||0};
  const priv={};for(const u of Object.keys(G.P)){const s=G.seats.indexOf(u);const d={me:G.P[u].n,chat:G.chat||[]};
-  if(h&&s>=0){d.hand=sortHand(h.H[s],h.tr);d.hid=h.id;if(h.ph==='wid'&&s===h.hk)d.wid=h.wid;if(h.ph==='play'&&h.cur===s)d.ok=legal(h.H[s],h.trick,h.tr)}
+  if(h&&s>=0){d.hand=sortHand(h.H[s],h.tr);d.hid=h.id;if(h.ph==='wid'&&s===h.hk)d.wid=h.wid;if(h.ph==='play'&&h.cur===s)d.ok=legalNow(h,s)}
   priv[u]=d}
  for(const u of G._rej||[])if(!priv[u])priv[u]={rej:1};
  for(const r of G.req)priv[r.u]={wait:r.n};
