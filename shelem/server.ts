@@ -53,11 +53,12 @@ function applyOp(G,uid,b){const op=b.op,me=G.P[uid],isHost=uid===G.host,h=G.h;co
   const fp=String(b.fp||'').replace(/[^a-z0-9]/gi,'').slice(0,40),ip=String(b._ip||'').slice(0,60);
   if(me){if(me.n!==n&&Object.entries(G.P).some(([u,p])=>u!==uid&&p.n===n))return E('این نام را کس دیگری دارد.');me.n=n;return{}}
   const other=Object.entries(G.P).find(([,p])=>p.n===n);
-  if(G.set.oneDev!==false&&!G.set.test&&fp&&ip){const dup=Object.entries(G.P).find(([u,p])=>u!==uid&&p.fp===fp&&p.ip===ip&&p.n!==n);if(dup)return E('از این دستگاه «'+dup[1].n+'» وارد بازی شده است. هر دستگاه فقط یک بازیکن می‌تواند داشته باشد.')}
+  if(G.set.oneDev!==false&&fp&&ip){const dup=Object.entries(G.P).find(([u,p])=>u!==uid&&p.fp===fp&&p.ip===ip&&p.n!==n);if(dup)return E('از این دستگاه «'+dup[1].n+'» وارد بازی شده است. هر دستگاه فقط یک بازیکن می‌تواند داشته باشد.')}
+  if(other&&b.spec&&!other[1].spec)return E('این نام را کس دیگری دارد؛ اسم دیگری بنویسید.');
   if(other){G.req=G.req.filter(r=>r.u!==uid);G.req.push({u:uid,n,at:Date.now(),fp,ip});return{wait:1}}
-  if(Object.keys(G.P).length>=12)return E('اتاق پر است.');
-  let s=-1;if(G.st==='lobby'){s=G.seats.indexOf(null)}
-  G.P[uid]={n,s,j:Date.now(),fp,ip};if(s>=0)G.seats[s]=uid;G.req=G.req.filter(r=>r.u!==uid);L(G,n+' وارد اتاق شد.');return{}}
+  if(Object.keys(G.P).length>=20)return E('اتاق پر است.');
+  let s=-1;if(G.st==='lobby'&&!b.spec){s=G.seats.indexOf(null)}
+  G.P[uid]={n,s,j:Date.now(),fp,ip,spec:s<0?1:0};if(s>=0)G.seats[s]=uid;G.req=G.req.filter(r=>r.u!==uid);L(G,n+(s<0?' به عنوان بیننده':'')+' وارد اتاق شد.');return{}}
  if(op==='cancelreq'){G.req=G.req.filter(r=>r.u!==uid);return{}}
  if(!me)return E('اول وارد اتاق شوید.');
  if(op==='approve'){const r=G.req.find(x=>x.u===b.u);if(!r)return E('این درخواست دیگر نیست.');
@@ -69,13 +70,13 @@ function applyOp(G,uid,b){const op=b.op,me=G.P[uid],isHost=uid===G.host,h=G.h;co
  if(op==='seat'){if(!isHost)return E('فقط سازندهٔ اتاق.');if(G.st!=='lobby')return E('وسط بازی نمی‌شود جا عوض کرد.');
   const u=b.u,s=+b.s;if(!G.P[u])return E('بازیکن پیدا نشد.');const from=G.seats.indexOf(u);
   if(s<0||s>3||!Number.isInteger(s)){if(from>=0){G.seats[from]=null;G.P[u].s=-1}return{}}
-  const other=G.seats[s];G.seats[s]=u;G.P[u].s=s;if(from>=0){G.seats[from]=other||null;if(other)G.P[other].s=from}else if(other){G.P[other].s=-1}return{}}
+  const other=G.seats[s];G.seats[s]=u;G.P[u].s=s;G.P[u].spec=0;if(from>=0){G.seats[from]=other||null;if(other)G.P[other].s=from}else if(other){G.P[other].s=-1}return{}}
  if(op==='random'){if(!isHost)return E('فقط سازندهٔ اتاق.');if(G.st!=='lobby')return E('وسط بازی نمی‌شود یارکشی کرد.');
   const sat=G.seats.filter(Boolean);if(sat.length<4)return E('اول باید چهار نفر سر میز باشند.');shuffle(sat);sat.forEach((u,i)=>{G.seats[i]=u;G.P[u].s=i});
   L(G,'🎲 یارکشی تصادفی: '+G.P[sat[0]].n+' و '+G.P[sat[2]].n+' · '+G.P[sat[1]].n+' و '+G.P[sat[3]].n);return{}}
- if(op==='kick'){if(!isHost)return E('فقط سازندهٔ اتاق.');if(G.st!=='lobby')return E('وسط بازی نمی‌شود کسی را بیرون کرد.');if(b.u===uid||!G.P[b.u])return{};const s=G.seats.indexOf(b.u);if(s>=0)G.seats[s]=null;delete G.P[b.u];G._clear=(G._clear||[]).concat(b.u);return{}}
+ if(op==='kick'){if(!isHost)return E('فقط سازندهٔ اتاق.');if(G.st!=='lobby'&&seatOf(G,b.u)>=0)return E('وسط بازی نمی‌شود بازیکن را بیرون کرد.');if(b.u===uid||!G.P[b.u])return{};const s=G.seats.indexOf(b.u);if(s>=0)G.seats[s]=null;delete G.P[b.u];G._clear=(G._clear||[]).concat(b.u);return{}}
  if(op==='set'){if(!isHost)return E('فقط سازندهٔ اتاق.');if(G.st!=='lobby'&&b.k!=='target'&&b.k!=='pen'&&b.k!=='oneDev')return E('این تنظیم فقط قبل از شروع عوض می‌شود.');
-  if(b.k==='joker')G.set.joker=!!b.v;else if(b.k==='target'){const v=Math.round(+b.v/5)*5;if(v>=100&&v<=20000)G.set.target=v}else if(b.k==='pen'&&[1,2,3].includes(+b.v))G.set.pen=+b.v;else if(b.k==='oneDev')G.set.oneDev=!!b.v;else if(b.k==='test')G.set.test=!!b.v;return{}}
+  if(b.k==='joker')G.set.joker=!!b.v;else if(b.k==='target'){const v=Math.round(+b.v/5)*5;if(v>=100&&v<=20000)G.set.target=v}else if(b.k==='pen'&&[1,2,3].includes(+b.v))G.set.pen=+b.v;else if(b.k==='oneDev')G.set.oneDev=!!b.v;return{}}
  if(op==='start'){if(!isHost)return E('فقط سازندهٔ اتاق.');if(G.seats.some(x=>!x))return E('هر چهار جای میز باید پر باشد.');startGame(G);return{}}
  if(op==='lobby'){if(!isHost)return E('فقط سازندهٔ اتاق.');G.st='lobby';G.h=null;G.win=null;return{}}
  /* text chat: kept with the room, sent only to those in it (never in the public row) */
@@ -122,11 +123,9 @@ function setTimer(G){const h=G.h;if(!h||G.st!=='play')return;if(G.paused){h.dl=n
  else if(h.ph==='wid'){h.ext=0;h.dl=now+30000}
  else if(h.ph==='play'){const hand=h.H[h.cur],ok=legal(hand,h.trick,h.tr),lead=!h.trick.length,anim=lead&&h.last?1300:0;
   if(ok.length===1&&(!lead||hand.length===1)){h.auto=1;h.dl=now+(lead?1700:900)}else h.dl=now+(lead?15000:10000)+anim}
- else h.dl=null;
- /* trial with several players on one phone: time to switch between them */
- if(G.set.test&&h.dl&&!h.auto)h.dl=now+90000}
+ else h.dl=null}
 function step(G,uid,b){const r=applyOp(G,uid,b);if(!r.err&&!r.noop)setTimer(G);return r}
-function views(G){const players=Object.entries(G.P).map(([u,p])=>({u,n:p.n,s:G.seats.indexOf(u)}));const h=G.h;let hp=null;
+function views(G){const players=Object.entries(G.P).map(([u,p])=>({u,n:p.n,s:G.seats.indexOf(u),w:p.spec?1:0}));const h=G.h;let hp=null;
  if(h){const pt=[0,1].map(t=>h.won[t].reduce((a,c)=>a+pts(c),0)+5*h.tw[t]);
   hp={id:h.id,ph:h.ph,W:h.W,T:h.T,cnt:h.H.map(x=>x.length),bids:h.bids,passed:h.passed,cur:h.cur,high:h.high,hk:h.hk,bid:h.bid,tr:h.tr,trick:h.trick,last:h.last,tw:h.tw,pt,res:h.res,dl:h.dl||null,ds:h.ds||null,ext:h.ext||0,auto:h.auto||0,disc:h.ph==='done'?h.disc:null,at:h.at}}
  const pub={host:G.host,st:G.st,set:G.set,players,seats:G.seats,req:G.req.map(r=>({u:r.u,n:r.n})),sc:G.sc,hist:G.hist,dealer:G.dealer,h:hp,log:G.log.slice(0,15),win:G.win,paused:G.paused||0};
