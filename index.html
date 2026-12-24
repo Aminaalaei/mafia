@@ -536,7 +536,8 @@ function tmPersonHTML(i){const S=C.st,A=tmGet().days[S.ph.k||0].a,sel=C.tmSel||[
  return [h,block('واکنش‌های '+tmN(i)+' به دیگران',all.filter(q=>q[1]===i),2,'هنوز چیزی ثبت نشده.')+block('واکنش دیگران به '+tmN(i),all.filter(q=>q[2]===i),1,'هنوز کسی به '+tmN(i)+' واکنشی نداشته.')]}
 function tmTrendHTML(){const S=C.st,all=tmSteps().filter(q=>q[3]==='t'),out=C.tmTr==='o',w=out?1:2,cur=S.ph.k||0,ds=[...Array(cur+1).keys()],R0=order().map(i=>{const v=ds.map(k=>all.filter(q=>q[w]===i&&q[0]===k).length);return{i,v,s:v.reduce((a,b)=>a+b,0)}}).sort((a,b)=>b.s-a.s),mx=Math.max(1,...R0.map(r=>r.s));
  return `<h3 class='tmh3'>📈 روند تارگت‌ها در روزها</h3><div class='tmgrid two'><button class='tmk${out?'':' pick'}' data-tmtr='i'>تارگت خورده</button><button class='tmk${out?' pick':''}' data-tmtr='o'>تارگت زده</button></div><div class='tmtw'><table class='tmtb'><thead><tr><th>بازیکن</th>${ds.map(k=>`<th>${k?fa(k):'م'}</th>`).join('')}<th class='tmbr'>جمع</th></tr></thead><tbody>`+R0.map(r=>`<tr${S.o[r.i]?` class='out'`:''}><th>${tmN(r.i)}</th>${r.v.map(x=>`<td${x?` style='background:rgba(229,72,77,${Math.min(.75,.18+x*.14).toFixed(2)})'`:''}>${x?fa(x):'·'}</td>`).join('')}<td class='tmbr'><i style='width:${(r.s/mx*62).toFixed(0)}%'></i> ${fa(r.s)}</td></tr>`).join('')+`</tbody></table></div>`}
-const tmOk=()=>{const S=C.st,mi=me();return !!(S&&S.ph&&S.ph.t!=='end'&&(mi>=0?!S.o[mi]:isHost&&H&&H.mode==='god'))};
+/* also for players who are out: they may come back (Constantine) and need their data */
+const tmOk=()=>{const S=C.st,mi=me();return !!(S&&S.ph&&S.ph.t!=='end'&&(mi>=0||isHost&&H&&H.mode==='god'))};
 /* one note per player, kept on this phone only; all of them together under "my notes" on the game page */
 const PNK=g=>'mafia-pnotes-'+g;
 const pnGet=()=>{const v=C.st&&LS.get(PNK(C.st.g));return v&&typeof v==='object'?v:{}};
