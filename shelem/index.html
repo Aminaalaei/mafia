@@ -76,7 +76,7 @@ header.top{display:flex;align-items:center;justify-content:space-between;gap:8px
  radial-gradient(closest-side,rgba(0,0,0,.05) 55%,rgba(0,0,0,.45)),url('https://upload.wikimedia.org/wikipedia/commons/thumb/7/71/Ardabil_Carpet.jpg/960px-Ardabil_Carpet.jpg') center 48%/cover,
  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='46' height='46'%3E%3Cg fill='none' stroke='%23e9c873' stroke-width='1' opacity='.18'%3E%3Cpath d='M23 4c6 7 6 12 0 19-6-7-6-12 0-19zM23 42c6-7 6-12 0-19-6 7-6 12 0 19zM4 23c7-6 12-6 19 0-7 6-12 6-19 0zM42 23c-7-6-12-6-19 0 7 6 12 6 19 0z'/%3E%3C/g%3E%3C/svg%3E"),
  linear-gradient(160deg,var(--rug),var(--rug2));box-shadow:0 0 0 3px #0b2140 inset,0 0 0 6px var(--gold) inset,0 0 0 10px #1fa3a0 inset,0 0 0 12px var(--gold) inset}
-.table{position:relative;height:clamp(330px,62vh,470px)}
+.table{position:relative;height:clamp(310px,46vh,450px)}
 .medal{position:absolute;left:50%;top:50%;width:min(64%,300px);aspect-ratio:1;transform:translate(-50%,-50%);opacity:.9;pointer-events:none}
 .ptag{position:absolute;display:flex;flex-direction:column;align-items:center;gap:2px;z-index:3;max-width:34%}
 .ptag .nm{background:#071629e6;border:2px solid #ffffff44;border-radius:12px;padding:2px 10px;font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;display:flex;align-items:center;gap:5px}
@@ -104,7 +104,7 @@ header.top{display:flex;align-items:center;justify-content:space-between;gap:8px
 .cd:empty{display:none}
 .ptag .bd span.cd{background:var(--gold);color:#2a1b00}.ptag .bd span.cd.low{background:#e0485c;color:#fff}.cd.low{background:#e0485c;color:#fff;animation:pulse 1s infinite}
 .act .cd{font-size:15px;padding:1px 10px;margin-inline-start:6px}
-.hand .card{touch-action:none}
+.hand.live .card{touch-action:none}
 .tbar{position:relative;height:30px;border-radius:15px;background:#071629e6;border:2px solid var(--gold);overflow:hidden;margin:0 0 10px}
 .tbar i{position:absolute;inset:0 0 0 auto;width:0;background:linear-gradient(90deg,#1fa3a0,#d8b15a);transition:width .25s linear}
 .tbar.low i{background:linear-gradient(90deg,#d8b15a,#e0485c)}
@@ -152,6 +152,16 @@ header.top{display:flex;align-items:center;justify-content:space-between;gap:8px
 .trump{font-size:26px;line-height:1}
 .trump.r{color:#ff5b6e}
 #vhand .card{cursor:default}
+.hand.cols{align-items:flex-start;padding:12px 2px 8px}.hand .col{display:flex;flex-direction:column}
+.hand.cols .card{box-shadow:0 -1px 4px #0007,0 0 0 1px #0004 inset}
+.hand.cols .card .c1{display:flex;align-items:center;gap:3px;left:7%;top:4px;font-size:22px}.hand.cols .card .c1 b{font-size:21px}
+.hand.cols .card .pt{top:5px;bottom:auto;right:5px;font-size:12px}
+.hand.cols .card .mid{padding-top:26px;font-size:calc(var(--w)*.55)}
+.hand.cols .card.jk .c1{writing-mode:horizontal-tb;font-size:13px;letter-spacing:0;top:8px}
+.hand.cols .card.sel{transform:translateX(9px);box-shadow:0 0 0 3px var(--red);background:#ffd0cf}
+.hand.cols .card.no{opacity:1;filter:brightness(.5) saturate(.5)}
+.hand.cols .card.jk .pt,.hand.cols .card.wd .pt,.hand.slim .card .pt{display:none}.hand.slim .card .c1{font-size:20px}.hand.slim .card .c1 b{font-size:18px}
+.hand.cols .card.wd::after{top:11px;left:auto;right:7px}
 .hokm{position:absolute;top:10px;right:10px;z-index:3;min-width:56px;padding:3px 8px 5px;border-radius:12px;background:#fffdf6;color:#1b1b1b;border:3px solid var(--gold);box-shadow:0 3px 10px #000b;text-align:center;font-weight:800;font-size:13px;line-height:1.25;pointer-events:none}
 .hokm b{display:block;font-size:36px;line-height:.95}.hokm.r{color:var(--red)}
 
@@ -334,6 +344,10 @@ function rulesHTML(){const j=P.set.joker;return `<details style="margin-top:8px"
  <li>نوبت‌ها پادساعتگرد می‌چرخد و پخش‌کننده هر دست عوض می‌شود.</li>
  <li>زمان خواندن هر نفر ۳۰ ثانیه است و اگر نخواند، پاس حساب می‌شود. زمان انداختن کارت ۲۰ ثانیه است و نفر اولِ هر دست ۳۰ ثانیه دارد؛ اگر وقت تمام شود، پایین‌ترین کارت مجاز خودکار بازی می‌شود. حاکم برای خواباندن کارت‌ها و انتخاب حکم ۶۰ ثانیه دارد و اگر تمام نکند ۴۰ ثانیهٔ دیگر؛ بعد از آن کارت‌ها و حکم خودکار انتخاب می‌شود. اگر فقط یک کارت مجاز داشته باشید (مثلاً تنها کارتِ خالِ بازی‌شده) یا کارت آخر باشد، خودکار بازی می‌شود.</li></ul></details>`}
 
+/* the hand in columns, one per suit, so 12 to 18 cards stay large and readable on a phone; jokers join the trump column */
+function handHTML(hand,tr,clsOf,extra,id){const jk=c=>c==='BJ'||c==='SJ',cols=[];for(const c of hand){const k=jk(c)?tr||'J':c.slice(-1);let g=cols.find(x=>x.k===k);if(!g)cols.push(g={k,c:[]});g.c.push(c)}
+ const avail=(document.querySelector('.wrap')||document.body).clientWidth-Math.max(20,window.innerWidth*.06)-4,gap=8,w=Math.min(84,(avail-gap*(Math.max(4,cols.length)-1))/Math.max(4,cols.length)-3),H=w*1.42,most=Math.max(1,...cols.map(g=>g.c.length)),step=Math.max(26,Math.min(38,(312-H)/Math.max(1,most-1)));let i=0;
+ return `<div class="hand cols ${w<70?'slim ':''}${extra}" id="${id}" style="gap:${gap}px">${cols.map(g=>`<div class="col">${g.c.map((c,n)=>cardHTML(c,0,clsOf(c)).replace('<div class="card','<div style="--w:'+w.toFixed(1)+'px;margin-top:'+(n?(step-H).toFixed(1):0)+'px;animation-delay:'+(i++*45)+'ms" class="card')).join('')}</div>`).join('')}</div>`}
 function table(){const h=P.h,my=mySeat(),seen=my<0&&D.w&&h&&D.w.hid===h.id?D.w:null,base=my<0?(seen?seen.s:0):my,pos=s=>(s-base+4)%4;if(!h){$('#app').innerHTML='<div class="panel">…</div>';return}
  const S=P.sc,T=P.set.target,phase=h.ph;
  // deal animation trigger
@@ -359,10 +373,8 @@ function table(){const h=P.h,my=mySeat(),seen=my<0&&D.w&&h&&D.w.hid===h.id?D.w:n
  let html=reqHTML()+`<div class="score">${tm(0)}<div class="mid-info">${h.hk!=null?`حاکم<b>${esc(pname(h.hk))}</b>${fa(h.bid)} · حکم ${tr}`:`دست ${fa(P.hist.length+1)}<br>${h.T===200?'با جوکر':'بدون جوکر'}`}</div>${tm(1)}</div>
  ${(()=>{const pz=!P.paused&&my>=0&&phase!=='done',bs='style="min-height:34px;font-size:13px"';return pz||isHost()?`<div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;margin:-4px 0 6px">${isHost()?`<button class="ghost" id="tkb" aria-pressed="${talkOn()}" ${bs}>${talkOn()?'🔇 بستن صحبت':'🎙️ باز کردن صحبت'}</button>${P.sub||P.win!=null?'':`<button class="ghost" id="sb" ${bs}>🔄 تعویض بازیکن</button>`}`:''}${pz?`<button class="ghost" id="pz" ${bs}>⏸ توقف و ذخیرهٔ بازی</button>`:''}</div>`:''})()}${tbarHTML(h)}<div class="carpet"><div class="field"><div class="table" id="tbl">${[0,1,2,3].map(tag).join('')}${h.tr?`<div class="hokm ${RED(h.tr)?'r':''}">حکم<b>${SY[h.tr]}</b>${SN[h.tr]}</div>`:''}${mid}</div></div></div>`;
  // my hand
- if(seen?seen.hand.length:my>=0&&D.hand&&D.hid===h.id){const hand=seen?seen.hand:D.hand,n=hand.length,vw=(document.querySelector('.wrap')||document.body).clientWidth-Math.max(20,window.innerWidth*0.06)-12,w=Math.max(40,Math.min(64,vw/(n*0.62+0.5))),stepPx=Math.min(w*0.98,(vw-w)/Math.max(1,n-1));
-  const ok=phase==='play'&&h.cur===my&&D.ok?new Set(D.ok):null,wd=new Set(D.wid||[]);
-  html+=`<div class="hand ${newDeal&&phase==='bid'?'deal':''}" id="${seen?'vhand':'hand'}">${hand.map((c,i)=>{let cls='';if(phase==='wid'&&my===h.hk){if(C.sel.includes(c))cls='sel';if(wd.has(c))cls+=' wd'}else if(ok){cls=ok.has(c)?(C.played===c?'sel':''):'no'}
-   return cardHTML(c,w,cls).replace('class="card','style="margin-left:'+(i?(stepPx-w).toFixed(1):0)+'px;animation-delay:'+(i*45)+'ms" class="card').replace(/ style="--w:[^"]*"/,'').replace('<div style="','<div style="--w:'+w.toFixed(1)+'px;')}).join('')}</div>`}
+ if(seen?seen.hand.length:my>=0&&D.hand&&D.hid===h.id){const ok=phase==='play'&&h.cur===my&&D.ok?new Set(D.ok):null,wd=new Set(D.wid||[]);
+  html+=handHTML(seen?seen.hand:D.hand,h.tr,c=>{let cls='';if(phase==='wid'&&my===h.hk){if(C.sel.includes(c))cls='sel';if(wd.has(c))cls+=' wd'}else if(ok){cls=ok.has(c)?(C.played===c?'sel':''):'no'}return cls},(newDeal&&phase==='bid'?'deal ':'')+(ok?'live':''),seen?'vhand':'hand')}
  if(my<0)html+=watchHTML();
  {const W=P.players.filter(p=>p.s<0&&p.u!==UID);if(W.length)html+=`<div class="plist" style="margin:8px 0;align-items:center"><span class="mute">👁 بیننده‌ها:</span>${W.map(p=>`<span class="chip">${esc(p.n)}${wtag(p)}${isHost()?`<button data-kv="${p.u}" aria-label="بیرون کردن ${esc(p.n)}" style="min-height:34px;padding:0 6px;border:0;background:none">✕</button>`:''}</span>`).join('')}</div>`}
  html+=actionHTML(h,my);
