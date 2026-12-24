@@ -75,8 +75,8 @@ function applyOp(G,uid,b){const op=b.op,me=G.P[uid],isHost=uid===G.host,h=G.h;co
   const sat=G.seats.filter(Boolean);if(sat.length<4)return E('اول باید چهار نفر سر میز باشند.');shuffle(sat);sat.forEach((u,i)=>{G.seats[i]=u;G.P[u].s=i});
   L(G,'🎲 یارکشی تصادفی: '+G.P[sat[0]].n+' و '+G.P[sat[2]].n+' · '+G.P[sat[1]].n+' و '+G.P[sat[3]].n);return{}}
  if(op==='kick'){if(!isHost)return E('فقط سازندهٔ اتاق.');if(G.st!=='lobby'&&seatOf(G,b.u)>=0)return E('وسط بازی نمی‌شود بازیکن را بیرون کرد.');if(b.u===uid||!G.P[b.u])return{};const s=G.seats.indexOf(b.u);if(s>=0)G.seats[s]=null;delete G.P[b.u];G._clear=(G._clear||[]).concat(b.u);return{}}
- if(op==='set'){if(!isHost)return E('فقط سازندهٔ اتاق.');if(G.st!=='lobby'&&b.k!=='target'&&b.k!=='pen'&&b.k!=='oneDev')return E('این تنظیم فقط قبل از شروع عوض می‌شود.');
-  if(b.k==='joker')G.set.joker=!!b.v;else if(b.k==='target'){const v=Math.round(+b.v/5)*5;if(v>=100&&v<=20000)G.set.target=v}else if(b.k==='pen'&&[1,2,3].includes(+b.v))G.set.pen=+b.v;else if(b.k==='oneDev')G.set.oneDev=!!b.v;return{}}
+ if(op==='set'){if(!isHost)return E('فقط سازندهٔ اتاق.');if(G.st!=='lobby'&&b.k!=='target'&&b.k!=='pen'&&b.k!=='oneDev'&&b.k!=='talk')return E('این تنظیم فقط قبل از شروع عوض می‌شود.');
+  if(b.k==='joker')G.set.joker=!!b.v;else if(b.k==='target'){const v=Math.round(+b.v/5)*5;if(v>=100&&v<=20000)G.set.target=v}else if(b.k==='pen'&&[1,2,3].includes(+b.v))G.set.pen=+b.v;else if(b.k==='oneDev')G.set.oneDev=!!b.v;else if(b.k==='talk'){const v=!!b.v;if((G.set.talk!==false)!==v){G.set.talk=v;L(G,v?'🎙️ گرداننده صحبت را باز کرد.':'🔇 گرداننده صحبت را بست.')}}return{}}
  if(op==='start'){if(!isHost)return E('فقط سازندهٔ اتاق.');if(G.seats.some(x=>!x))return E('هر چهار جای میز باید پر باشد.');startGame(G);return{}}
  if(op==='lobby'){if(!isHost)return E('فقط سازندهٔ اتاق.');G.st='lobby';G.h=null;G.win=null;return{}}
  /* text chat: kept with the room, sent only to those in it (never in the public row) */
@@ -173,7 +173,7 @@ Deno.serve(async req=>{
    return J({err:'ساخت اتاق ناموفق بود.'},500)}
   const code=String(body.room||'');if(!/^[a-z0-9]{6}$/.test(code))return J({err:'کد اتاق درست نیست.'},400);
   if(body.op==='voice'){const url=env('LIVEKIT_URL');if(!/^wss:\/\/[a-z0-9.-]+\/?$/i.test(url)||!env('LIVEKIT_API_KEY')||!env('LIVEKIT_API_SECRET'))return J({err:'کلیدهای گفتگوی صوتی در سرور کامل نیست.'});
-   const {data:row}=await db.from('sh_secret').select('g').eq('id',code).maybeSingle(),me=row&&row.g&&row.g.P[uid];if(!me)return J({err:'اول وارد اتاق شوید.'});
+   const {data:row}=await db.from('sh_secret').select('g').eq('id',code).maybeSingle(),me=row&&row.g&&row.g.P[uid];if(!me)return J({err:'اول وارد اتاق شوید.'});if(row.g.set.talk===false)return J({err:'گرداننده صحبت را بسته است.'});
    return J({url,token:await voicePass(code,uid,me.n)})}
   for(let t=0;t<8;t++){
    const {data:row,error:re}=await db.from('sh_secret').select('g,ver').eq('id',code).maybeSingle();

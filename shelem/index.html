@@ -240,6 +240,8 @@ async function refetch(){if(!sb||!CODE)return;const [a,b]=await Promise.all([sb.
 /* ---------- helpers ---------- */
 const mySeat=()=>P&&UID?P.seats.indexOf(UID):-1;
 const isHost=()=>P&&P.host===UID;
+/* the host can close voice talk for the whole room */
+const talkOn=()=>!(P&&P.set&&P.set.talk===false);
 const pname=s=>{const u=P.seats[s];const p=P.players.find(x=>x.u===u);return p?p.n:'—'};
 const tname=t=>pname(t)+' و '+pname(t+2);
 const online=u=>{const p=P.players.find(x=>x.u===u);return p&&ONLINE.has(p.n)};
@@ -298,6 +300,7 @@ function lobby(){const H=isHost(),link=location.origin+location.pathname+'?r='+C
  <p class="mute" style="font-size:13px;margin:10px 0 0">تیم اول: ${S[0]&&S[2]?esc(tname(0)):'…'} · تیم دوم: ${S[1]&&S[3]?esc(tname(1)):'…'}</p></div>
  <div class="panel"><h2>تنظیمات</h2>
  <div class="seg" id="jk"><button data-j="0" class="${P.set.joker?'':'on'}" ${H?'':'disabled'}>بدون جوکر · ۱۶۵</button><button data-j="1" class="${P.set.joker?'on':''}" ${H?'':'disabled'}>با جوکر · ۲۰۰</button></div>
+ <div class="setrow"><label for="tk">🎙️ صحبت صوتی در بازی<br><small class="mute">وسط بازی هم گرداننده می‌تواند باز یا بسته‌اش کند. چت نوشتاری همیشه باز است.</small></label><input type="checkbox" id="tk" ${talkOn()?'checked':''} ${H?'':'disabled'} style="width:26px;height:26px;flex:none"></div>
  <div class="setrow"><span>هر دستگاه فقط یک بازیکن<br><small class="mute">اگر دو گوشیِ هم‌مدل اشتباهی یکی حساب شدند، موقتاً خاموشش کنید.</small></span><input type="checkbox" id="od" ${P.set.oneDev!==false?'checked':''} ${H?'':'disabled'} style="width:26px;height:26px;flex:none"></div>
  <div class="setrow"><span>امتیاز پایان بازی</span><input type="number" id="tg" step="5" inputmode="numeric" value="${P.set.target}" ${H?'':'disabled'}></div>
  <div class="setrow" style="flex-wrap:wrap"><span>جریمهٔ نرسیدن به خوانده</span><select id="pn" ${H?'':'disabled'} style="min-height:44px;border-radius:12px;background:#06142a;border:1px solid #ffffff33;padding:0 8px">${[3,1,2].map(k=>`<option value="${k}" ${P.set.pen===k?'selected':''}>${PEN[k]}</option>`).join('')}</select></div>
@@ -314,6 +317,7 @@ function lobby(){const H=isHost(),link=location.origin+location.pathname+'?r='+C
  $('#jk').onclick=e=>{const b=e.target.closest('button');if(b)act({op:'set',k:'joker',v:b.dataset.j==='1'})};
  $('#tg').onchange=e=>act({op:'set',k:'target',v:+enD(e.target.value)});
  $('#pn').onchange=e=>act({op:'set',k:'pen',v:+e.target.value});
+ $('#tk').onchange=async e=>{const r=await act({op:'set',k:'talk',v:e.target.checked});if(r.err)render()};
  $('#od').onchange=e=>act({op:'set',k:'oneDev',v:e.target.checked});
  $('#go').onclick=()=>act({op:'start'});}
 function rulesHTML(){const j=P.set.joker;return `<details style="margin-top:8px"><summary>قوانین این میز</summary><ul class="mute" style="font-size:13px;padding-inline-start:18px;margin:4px 0">
@@ -349,7 +353,7 @@ function table(){const h=P.h,my=mySeat(),base=my<0?0:my,pos=s=>(s-base+4)%4;if(!
  const lead=S[0]===S[1]?-1:S[0]>S[1]?0:1;
  const tm=t=>`<div class="tm t${t} ${lead===t?'lead':''}"><div class="n">${esc(tname(t))}</div><div class="v ${S[t]<0?'neg':''}">${fa(S[t])}</div><div class="hp mute">${phase==='play'||phase==='done'?'این دست: '+fa(h.pt[t])+' · '+fa(h.tw[t])+' دست':'تا '+fa(T)}</div></div>`;
  let html=reqHTML()+`<div class="score">${tm(0)}<div class="mid-info">${h.hk!=null?`حاکم<b>${esc(pname(h.hk))}</b>${fa(h.bid)} · حکم ${tr}`:`دست ${fa(P.hist.length+1)}<br>${h.T===200?'با جوکر':'بدون جوکر'}`}</div>${tm(1)}</div>
- ${P.paused?'':(my>=0&&phase!=='done'?'<div style="text-align:left;margin:-4px 0 6px"><button class="ghost" id="pz" style="min-height:34px;font-size:13px">⏸ توقف و ذخیرهٔ بازی</button></div>':'')}${tbarHTML(h)}<div class="carpet"><div class="field"><div class="table" id="tbl">${[0,1,2,3].map(tag).join('')}${mid}</div></div></div>`;
+ ${(()=>{const pz=!P.paused&&my>=0&&phase!=='done',bs='style="min-height:34px;font-size:13px"';return pz||isHost()?`<div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;margin:-4px 0 6px">${isHost()?`<button class="ghost" id="tkb" aria-pressed="${talkOn()}" ${bs}>${talkOn()?'🔇 بستن صحبت':'🎙️ باز کردن صحبت'}</button>`:''}${pz?`<button class="ghost" id="pz" ${bs}>⏸ توقف و ذخیرهٔ بازی</button>`:''}</div>`:''})()}${tbarHTML(h)}<div class="carpet"><div class="field"><div class="table" id="tbl">${[0,1,2,3].map(tag).join('')}${mid}</div></div></div>`;
  // my hand
  if(my>=0&&D.hand&&D.hid===h.id){const hand=D.hand,n=hand.length,vw=(document.querySelector('.wrap')||document.body).clientWidth-Math.max(20,window.innerWidth*0.06)-12,w=Math.max(40,Math.min(64,vw/(n*0.62+0.5))),stepPx=Math.min(w*0.98,(vw-w)/Math.max(1,n-1));
   const ok=phase==='play'&&h.cur===my&&D.ok?new Set(D.ok):null,wd=new Set(D.wid||[]);
@@ -405,6 +409,7 @@ function bindTable(h,my){
  if(q('dsc'))q('dsc').onclick=async()=>{q('dsc').disabled=true;const r=await act({op:'disc',c:C.sel,tr:C.tr});if(!r.err)C.sel=[]};
  if(q('nx'))q('nx').onclick=()=>act({op:'next',hn:h.id});
  if(q('pz'))q('pz').onclick=()=>act({op:'pause'});
+ if(q('tkb'))q('tkb').onclick=()=>{q('tkb').disabled=true;act({op:'set',k:'talk',v:!talkOn()}).then(r=>{if(r.err)render()})};
  if(q('rs'))q('rs').onclick=()=>act({op:'resume'});
  if(q('cpy'))q('cpy').onclick=async()=>{const t=P.hist.map((x,i)=>`دست ${i+1}: حاکم ${pname(x.hk)} · خواند ${x.bid} · گرفت ${x.tak} · ${tname(0)} ${x.r[0]>0?'+':''}${x.r[0]} (${x.sc[0]}) · ${tname(1)} ${x.r[1]>0?'+':''}${x.r[1]} (${x.sc[1]})`).join('\n')+`\nجمع: ${tname(0)} ${P.sc[0]} · ${tname(1)} ${P.sc[1]}`;try{await navigator.clipboard.writeText(t);toast('امتیازها کپی شد.')}catch(e){prompt('کپی کنید:',t)}};
  if(q('tolobby'))q('tolobby').onclick=()=>{if(confirm('بازی فعلی تمام شود و به میز برگردیم؟'))act({op:'lobby'})};
@@ -460,13 +465,14 @@ const VXLIB='https://cdn.jsdelivr.net/npm/livekit-client@2.26.3/dist/livekit-cli
 const vLib=()=>window.LivekitClient?Promise.resolve():VX.lib||(VX.lib=new Promise((ok,no)=>{const s=document.createElement('script');s.src=VXLIB;s.onload=()=>ok();s.onerror=()=>{VX.lib=null;s.remove();no({m:'بخش صدا بارگذاری نشد؛ اینترنت را بررسی کن.'})};document.head.appendChild(s)}));
 /* everyone in the room joins the talk by itself, once per visit */
 function vAuto(){if(VX.tried||!member())return;VX.tried=1;if(P.win!=null||LS.get(VK(),1)===0)return;vJoin()}
-async function vJoin(){if(VX.busy||VX.room)return;VX.busy=1;VX.err='';VX.ch=Date.now();dock();let room=null;
+async function vJoin(){if(VX.busy||VX.room||!talkOn())return;VX.busy=1;VX.err='';VX.ch=Date.now();dock();let room=null;
  try{await vLib();const K=window.LivekitClient,E=K.RoomEvent,t=await call({op:'voice'});if(t.err)throw{m:t.err};
   room=new K.Room({adaptiveStream:false,dynacast:false});
   room.on(E.TrackSubscribed,(tr,pb,p)=>{if(tr.kind!=='audio')return;const a=tr.attach();a.dataset.vx=p.identity;a.style.display='none';document.body.appendChild(a)}).on(E.TrackUnsubscribed,tr=>tr.detach().forEach(a=>a.remove()))
    .on(E.ActiveSpeakersChanged,ps=>{VX.spk=new Set(ps.map(p=>p.identity));if(ps.length)VX.ch=Date.now();vSeats();dock()}).on(E.Disconnected,()=>{if(VX.room===room)vClean('گفتگو قطع شد؛ دوباره وارد شو.')});
   for(const e of [E.ParticipantConnected,E.ParticipantDisconnected,E.TrackMuted,E.TrackUnmuted,E.Reconnecting,E.Reconnected,E.AudioPlaybackStatusChanged])room.on(e,()=>dock());
   await Promise.race([room.connect(t.url,t.token),new Promise((_,no)=>setTimeout(()=>no({m:'وصل نشد؛ دوباره امتحان کن.'}),40000))]);
+  if(!talkOn()){room.disconnect().catch(()=>{});return}
   VX.room=room;VX.ch=Date.now();LS.set(VK(),1);room.startAudio().catch(()=>{});dock();
   /* a viewer only listens until they ask to talk */if(!watcher())await vGetMic(LS.get('shelem-mic',1)===0)}
  catch(e){if(room)room.disconnect().catch(()=>{});VX.room=null;VX.err=e&&e.m||'وصل نشد. شاید سهمیهٔ رایگان صدا در این ماه تمام شده یا اینترنت ضعیف است.'}
@@ -479,9 +485,11 @@ function vClean(err){const t=VX.track;VX.room=null;VX.track=null;VX.spk=new Set(
 function vLeave(msg){const r=VX.room;vClean(msg);if(r)r.disconnect().catch(()=>{})}
 async function vMic(){const t=VX.track;if(!t)return vGetMic(false);if(VX.mb)return;VX.mb=1;try{if(t.isMuted)await t.unmute();else await t.mute();LS.set('shelem-mic',t.isMuted?0:1)}catch(e){VX.err='میکروفون باز نشد؛ صفحه را تازه کن.'}VX.mb=0;dock()}
 function vSeats(){document.querySelectorAll('.ptag .nm[data-u]').forEach(e=>e.classList.toggle('vs',VX.spk.has(e.dataset.u)))}
-function dock(){const d=$('#dock'),on=member();d.hidden=!on;if(!on&&VX.room)vLeave();const c=$('#cbar');c.hidden=!on;if(!on)return;vAuto();
+function dock(){const d=$('#dock'),on=member();d.hidden=!on;if(!on&&VX.room)vLeave();const c=$('#cbar');c.hidden=!on;if(!on)return;
+ const tk=talkOn();if(!tk){VX.off=1;VX.err='';if(VX.room)return vLeave()}else{if(VX.off&&!VX.busy){VX.off=0;VX.tried=0}vAuto()}
  const seen=LS.get(CHK(),0),un=(D.chat||[]).filter(m=>m.i>seen&&m.u!==UID).length,r=VX.room,open=!!(VX.track&&!VX.track.isMuted);let h='';
- if(!r)h=`<button class="go" data-v="join" ${VX.busy?'disabled':''}>${VX.busy?'در حال اتصال…':'🎙️ ورود به گفتگو'}</button>`+(VX.err?`<span class="vs">${esc(VX.err)}</span>`:'');
+ if(!tk)h='<span class="vs">🔇 گرداننده صحبت را بسته است</span>';
+ else if(!r)h=`<button class="go" data-v="join" ${VX.busy?'disabled':''}>${VX.busy?'در حال اتصال…':'🎙️ ورود به گفتگو'}</button>`+(VX.err?`<span class="vs">${esc(VX.err)}</span>`:'');
  else{const nm=[...VX.spk].map(u=>{const p=P.players.find(x=>x.u===u);return p?p.n:''}).filter(Boolean);
   h=`<button class="${open?'on':''}" data-v="mic" ${VX.mw?'disabled':''}>${VX.mw?'🎙️ …':open?'🎙️ باز است':VX.track?'🔇 بسته است':'🎙️ صحبت می‌کنم'}</button>`+`<span class="vs">${r.state==='connected'?(nm.length?'🗣️ '+nm.map(esc).join('، '):VX.err?esc(VX.err):r.canPlaybackAudio===false?'برای شنیدن صدا یک بار صفحه را بزن':fa(r.remoteParticipants.size+1)+' نفر در گفتگو'):'در حال وصل شدن دوباره…'}</span><button data-v="leave">خروج</button>`}
  h+=`<button data-v="chat">💬 چت${un?`<span class="nb">${fa(un)}</span>`:''}</button>`;if(c._h!==h){c._h=h;c.innerHTML=h}
