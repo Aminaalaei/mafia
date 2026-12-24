@@ -484,7 +484,7 @@ async function vJoin(){if(VX.busy||VX.room)return;VX.busy=1;VX.err='';VX.ch=Date
    .on(E.ActiveSpeakersChanged,ps=>{VX.spk=new Set(ps.map(p=>p.identity));if(ps.length)VX.ch=Date.now();vSeats();dock()}).on(E.Disconnected,()=>{if(VX.room===room)vClean('گفتگو قطع شد؛ دوباره وارد شو.')});
   for(const e of [E.ParticipantConnected,E.ParticipantDisconnected,E.TrackMuted,E.TrackUnmuted,E.Reconnecting,E.Reconnected,E.AudioPlaybackStatusChanged])room.on(e,()=>dock());
   await Promise.race([room.connect(t.url,t.token),new Promise((_,no)=>setTimeout(()=>no({m:'وصل نشد؛ دوباره امتحان کن.'}),40000))]);
-  VX.room=room;LS.set(VK(),1);room.startAudio().catch(()=>{});dock();
+  VX.room=room;VX.ch=Date.now();LS.set(VK(),1);room.startAudio().catch(()=>{});dock();
   let tr=null;try{tr=await K.createLocalAudioTrack({echoCancellation:true,noiseSuppression:true,autoGainControl:true});if(VX.room!==room){tr.stop();return}if(LS.get('shelem-mic',1)===0)await tr.mute();await room.localParticipant.publishTrack(tr,{source:'microphone'});if(VX.room!==room){tr.stop();return}VX.track=tr}
   catch(e){if(tr)tr.stop();if(VX.room===room)VX.err='میکروفون در دسترس نیست؛ فقط می‌شنوی.'}}
  catch(e){if(room)room.disconnect().catch(()=>{});VX.room=null;VX.err=e&&e.m||'وصل نشد. شاید سهمیهٔ رایگان صدا در این ماه تمام شده یا اینترنت ضعیف است.'}
@@ -502,8 +502,8 @@ function dock(){const d=$('#dock'),on=member();d.hidden=!on&&$('#devbar').hidden
  $('#chT').hidden=!(P.st==='play'&&!P.paused&&P.h&&P.h.ph!=='done'&&P.h.cur===mySeat()&&mySeat()>=0)}
 $('#cbar').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;const v=b.dataset.v;if(v==='join')vJoin();else if(v==='mic')vMic();else if(v==='chat')chOpen();else{LS.set(VK(),0);vLeave()}});
 for(const ev of ['click','touchend'])document.addEventListener(ev,()=>{if(VX.room&&!VX.room.canPlaybackAudio)VX.room.startAudio().catch(()=>{})});
-/* a forgotten open page must not use up the monthly voice minutes */
-setInterval(()=>{if(!VX.room)return;if(VX.pv!==PV){VX.pv=PV;VX.ch=Date.now()}if(Date.now()-VX.ch>1200000)vLeave('چون مدتی خبری نبود، گفتگو بسته شد.')},30000);
+/* three minutes with nobody speaking closes the talk, to save the monthly voice minutes */
+setInterval(()=>{if(!VX.room)return;if(VX.spk.size)VX.ch=Date.now();if(Date.now()-VX.ch>180000)vLeave('۳ دقیقه سکوت بود؛ گفتگو بسته شد.')},5000);
 
 /* ---------- start ---------- */
 (async()=>{
