@@ -36,6 +36,9 @@ function handResult(tak,bid,T,pen,ht){const opp=T-tak,r=[0,0],o=1-ht;let dbl=fal
 function initG(code,uid,name){return{code,host:uid,st:'lobby',set:{joker:false,target:1165,pen:3},P:{[uid]:{n:name,s:0,j:Date.now()}},seats:[uid,null,null,null],req:[],sc:[0,0],hist:[],dealer:null,h:null,hn:0,log:[],win:null,_ps:{}}}
 const seatOf=(G,uid)=>G.seats.indexOf(uid);
 const team=s=>s%2;
+/* seconds per turn; the host may change each one (set.tm), and a trial room is slower unless they did */
+const TM={bid:30,wid:60,ext:40,play:20,lead:30},TN={bid:'خواندن',wid:'خواباندن و تعیین حکم',ext:'وقت اضافهٔ حاکم',play:'انداختن کارت',lead:'نفر اول هر دست'};
+const secs=(G,f)=>(G.set.tm&&G.set.tm[f])||(G.set.test&&f!=='ext'?90:TM[f]);
 function L(G,t){G.log.unshift({t,at:Date.now()});G.log=G.log.slice(0,40)}
 
 /* a viewer may watch one player's hand (wt: seat now, wn: seat from the next hand, wl/wh: the one seat allowed in hand wh) */
@@ -87,8 +90,12 @@ function applyOp(G,uid,b){const op=b.op,me=G.P[uid],isHost=uid===G.host,h=G.h;co
   const sat=G.seats.filter(Boolean);if(sat.length<4)return E('اول باید چهار نفر سر میز باشند.');shuffle(sat);sat.forEach((u,i)=>{G.seats[i]=u;G.P[u].s=i});
   L(G,'🎲 یارکشی تصادفی: '+G.P[sat[0]].n+' و '+G.P[sat[2]].n+' · '+G.P[sat[1]].n+' و '+G.P[sat[3]].n);return{}}
  if(op==='kick'){if(!isHost)return E('فقط سازندهٔ اتاق.');if(G.st!=='lobby'&&seatOf(G,b.u)>=0)return E('وسط بازی نمی‌شود بازیکن را بیرون کرد.');if(b.u===uid||!G.P[b.u])return{};const s=G.seats.indexOf(b.u);if(s>=0)G.seats[s]=null;delete G.P[b.u];G._clear=(G._clear||[]).concat(b.u);return{}}
- if(op==='set'){if(!isHost)return E('فقط سازندهٔ اتاق.');if(G.st!=='lobby'&&b.k!=='target'&&b.k!=='pen'&&b.k!=='oneDev'&&b.k!=='talk')return E('این تنظیم فقط قبل از شروع عوض می‌شود.');
-  if(b.k==='joker')G.set.joker=!!b.v;else if(b.k==='target'){const v=Math.round(+b.v/5)*5;if(v>=100&&v<=20000)G.set.target=v}else if(b.k==='pen'&&[1,2,3].includes(+b.v))G.set.pen=+b.v;else if(b.k==='oneDev')G.set.oneDev=!!b.v;else if(b.k==='test')G.set.test=!!b.v;else if(b.k==='talk'){const v=!!b.v;if((G.set.talk!==false)!==v){G.set.talk=v;L(G,v?'🎙️ گرداننده صحبت را باز کرد.':'🔇 گرداننده صحبت را بست.')}}return{}}
+ if(op==='set'){if(!isHost)return E('فقط سازندهٔ اتاق.');if(G.st!=='lobby'&&b.k!=='target'&&b.k!=='pen'&&b.k!=='oneDev'&&b.k!=='talk'&&b.k!=='tm'&&b.k!=='joker')return E('این تنظیم فقط قبل از شروع عوض می‌شود.');
+  const was=JSON.stringify(G.set),live=G.st!=='lobby';
+  if(b.k==='tm'){for(const f in TM){const v=Math.round(+(b.v||{})[f]);if(v>=5&&v<=300&&v!==secs(G,f)){G.set.tm=Object.assign({},G.set.tm,{[f]:v});if(live)L(G,'⚙️ گرداننده زمان «'+TN[f]+'» را '+v+' ثانیه کرد.')}}return{}}
+  if(live&&b.k==='joker'&&!!b.v!==!!G.set.joker)L(G,'⚙️ از دست بعد، بازی '+(b.v?'با جوکر':'بدون جوکر')+' است.');
+  if(b.k==='joker')G.set.joker=!!b.v;else if(b.k==='target'){const v=Math.round(+b.v/5)*5;if(v>=100&&v<=20000)G.set.target=v}else if(b.k==='pen'&&[1,2,3].includes(+b.v))G.set.pen=+b.v;else if(b.k==='oneDev')G.set.oneDev=!!b.v;else if(b.k==='test')G.set.test=!!b.v;else if(b.k==='talk'){const v=!!b.v;if((G.set.talk!==false)!==v){G.set.talk=v;L(G,v?'🎙️ گرداننده صحبت را باز کرد.':'🔇 گرداننده صحبت را بست.')}}
+  if(live&&was!==JSON.stringify(G.set)){if(b.k==='target')L(G,'⚙️ گرداننده امتیاز پایان بازی را '+G.set.target+' کرد.');if(b.k==='pen')L(G,'⚙️ گرداننده جریمهٔ حاکم را عوض کرد.')}return{}}
  if(op==='start'){if(!isHost)return E('فقط سازندهٔ اتاق.');if(G.seats.some(x=>!x))return E('هر چهار جای میز باید پر باشد.');startGame(G);return{}}
  if(op==='lobby'){if(!isHost)return E('فقط سازندهٔ اتاق.');G.st='lobby';G.h=null;G.win=null;G.sub=0;return{}}
  /* text chat: kept with the room, sent only to those in it (never in the public row) */
@@ -111,7 +118,7 @@ function applyOp(G,uid,b){const op=b.op,me=G.P[uid],isHost=uid===G.host,h=G.h;co
   const cu=G.seats[h.cur];
   if(h.ph==='bid')return applyOp(G,cu,{op:'bid',pass:1});
   if(h.ph==='play'){const ok=legalNow(h,h.cur),sc=c=>(eff(c,h.tr)===h.tr?1000:0)+val(c);const pick=h.auto?ok[0]:ok.slice().sort((a,c)=>sc(a)-sc(c))[0];return applyOp(G,cu,{op:'play',c:pick})}
-  if(h.ph==='wid'){if(!h.ext){h.ext=1;h.ds=Date.now();h.dl=h.ds+40000;L(G,G.P[cu].n+' ۴۰ ثانیهٔ دیگر برای خواباندن و انتخاب حکم دارد.');return{}}
+  if(h.ph==='wid'){if(!h.ext){h.ext=1;h.ds=Date.now();h.dl=h.ds+secs(G,'ext')*1000;L(G,G.P[cu].n+' '+secs(G,'ext')+' ثانیهٔ دیگر برای خواباندن و انتخاب حکم دارد.');return{}}
    const hand=h.H[h.hk],cnt={S:0,H:0,C:0,D:0};
    const disc=hand.slice().sort((a,c)=>(isJ(a)-isJ(c))||((pts(a)>0)-(pts(c)>0))||(val(a)-val(c))).slice(0,h.W);
    for(const c of hand)if(!disc.includes(c)&&!isJ(c))cnt[suitOf(c)]+=1+val(c)/100;
@@ -141,13 +148,11 @@ function applyOp(G,uid,b){const op=b.op,me=G.P[uid],isHost=uid===G.host,h=G.h;co
 
 function turnKey(h){return h?[h.id,h.ph,h.cur,h.bids.length,h.trick.length,h.tw[0]+h.tw[1]].join('|'):''}
 function setTimer(G){const h=G.h;if(!h||G.st!=='play')return;if(G.paused){h.dl=null;return}const k=turnKey(h);if(h.tk===k)return;h.tk=k;h.auto=0;const now=Date.now();h.ds=now;
- if(h.ph==='bid')h.dl=now+30000;
- else if(h.ph==='wid'){h.ext=0;h.dl=now+60000}
+ if(h.ph==='bid')h.dl=now+secs(G,'bid')*1000;
+ else if(h.ph==='wid'){h.ext=0;h.dl=now+secs(G,'wid')*1000}
  else if(h.ph==='play'){const hand=h.H[h.cur],ok=legalNow(h,h.cur),lead=!h.trick.length,anim=lead&&h.last?1300:0;
-  if(ok.length===1&&(!lead||hand.length===1)){h.auto=1;h.dl=now+(lead?1700:900)}else h.dl=now+(lead?30000:20000)+anim}
- else h.dl=null;
- /* trial with several players on one phone: time to switch between them */
- if(G.set.test&&h.dl&&!h.auto)h.dl=now+90000}
+  if(ok.length===1&&(!lead||hand.length===1)){h.auto=1;h.dl=now+(lead?1700:900)}else h.dl=now+secs(G,lead?'lead':'play')*1000+anim}
+ else h.dl=null}
 function step(G,uid,b){const r=applyOp(G,uid,b);if(!r.err&&!r.noop)setTimer(G);return r}
 function views(G){const players=Object.entries(G.P).map(([u,p])=>({u,n:p.n,s:G.seats.indexOf(u),w:p.spec?1:0,wt:G.h&&p.wt!=null&&!G.seats.includes(u)?p.wt:null}));const h=G.h;let hp=null;
  if(h){const pt=[0,1].map(t=>h.won[t].reduce((a,c)=>a+pts(c),0)+5*h.tw[t]);
