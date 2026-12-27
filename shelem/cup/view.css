@@ -1,0 +1,19 @@
+/* tournament views; colours come from the host page: --cx-bg --cx-line --cx-ink --cx-mut --cx-gold --cx-live */
+.cx-c{font-size:16px;margin:16px 0 8px;color:var(--cx-gold);font-weight:800}
+.cx-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:10px}
+button.cx-m{display:block;width:100%;text-align:start;padding:8px 12px 10px;border-radius:14px;border:1px solid var(--cx-line);background:var(--cx-bg);color:var(--cx-ink);min-height:0;line-height:1.5;font-weight:400}
+button.cx-m.live{border-color:var(--cx-live);box-shadow:0 0 0 1px var(--cx-live)}
+.cx-h{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--cx-mut);margin-bottom:4px}
+.cx-s{font-style:normal;white-space:nowrap}.cx-s.live{color:var(--cx-live);font-weight:800}.cx-s.off{opacity:.7}
+.cx-t{display:flex;justify-content:space-between;gap:10px;font-size:15px;padding:2px 0}
+.cx-t span{overflow-wrap:anywhere}.cx-t b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.cx-t.win{font-weight:800;color:var(--cx-gold)}.cx-t.tbd{color:var(--cx-mut);font-size:13px}
+.cx-x{overflow-x:auto;padding-bottom:4px}
+.cx-tb{width:100%;border-collapse:collapse;font-size:14px;margin:0}
+.cx-tb th,.cx-tb td{padding:9px 5px;border-bottom:1px solid var(--cx-line);text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums}
+.cx-tb th{font-size:12px;color:var(--cx-mut);font-weight:600}.cx-tb .nm{text-align:start;white-space:normal;min-width:110px;font-weight:600}
+.cx-tb tr.up td{background:color-mix(in srgb,var(--cx-live) 14%,transparent)}
+.cx-e{font-size:13px;color:var(--cx-mut);margin:8px 0}
+.cx-k{display:flex;gap:16px;min-width:max-content}.cx-col{width:225px;display:flex;flex-direction:column}.cx-cb{flex:1;display:flex;flex-direction:column;justify-content:space-around;gap:12px}
+.cx-p{text-align:center;padding:14px;border-radius:18px;border:2px solid var(--cx-gold);background:var(--cx-bg);margin:12px 0}
+.cx-p .cx-cup{font-size:46px;line-height:1.1}.cx-p b{display:block;font-size:24px;color:var(--cx-gold)}.cx-p span,.cx-p small{display:block;color:var(--cx-mut)}.cx-p small{font-size:14px;margin-top:4px}

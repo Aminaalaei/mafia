@@ -211,7 +211,7 @@ details summary{cursor:pointer;font-weight:700;color:var(--gold2);min-height:36p
 <div id="setp" hidden role="dialog" aria-label="تنظیمات بازی"><div class="panel"></div></div><div id="dock" hidden><div id="devbar" hidden></div><div id="cbar"></div></div>
 <div id="chat" hidden role="dialog" aria-label="چت"><div class="hd"><h2>💬 چت</h2><button id="chX" class="ghost">بستن</button></div><button id="chT" hidden>نوبت شماست — برگشت به میز</button><div id="chL"></div><form id="chF"><input type="text" id="chI" maxlength="200" autocomplete="off" enterkeyhint="send" aria-label="پیام" placeholder="پیام…"><button class="btn tq">ارسال</button></form></div>
 <div class="wrap">
- <header class="top"><h1 class="logo"><span class="st">♠</span>شلم آنلاین</h1><span class="pill" id="pill">در حال اتصال…</span></header>
+ <header class="top"><h1 class="logo"><span class="st">♠</span>شلم آنلاین</h1><a class="ghost" id="cupL" href="cup/" style="margin-inline-start:auto;display:inline-flex;align-items:center;min-height:40px;border-radius:12px;padding:0 12px;border:1px solid var(--gold);color:var(--gold2);text-decoration:none;font-weight:700;font-size:14px">🏆 تورنومنت</a><span class="pill" id="pill">در حال اتصال…</span></header>
  <div class="band"></div>
  <main id="app"><div class="panel"><p class="mute">در حال بارگذاری…</p></div></main>
 </div>
@@ -232,6 +232,10 @@ const enD=t=>String(t).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const SY={S:'♠',H:'♥',C:'♣',D:'♦'},SN={S:'پیک',H:'دل',C:'گشنیز',D:'خشت'},RED=s=>s==='H'||s==='D';
 const PEN={3:'دوبل اگر رقیب بیشتر بگیرد',1:'همیشه یک‌برابر',2:'همیشه دوبل'};
+/* a room made for a tournament match: its score is copied to the tournament after every hand */
+const CUPID=(QS.get('cup')||LS.get('shelem-cup-rooms',{})[CODE]||'').replace(/[^a-z0-9]/g,'');
+if(CUPID)$('#cupL').href='cup/?c='+CUPID;
+let cupN=-1;function cupSync(){if(!CUPID||SLOT||!P||P.st!=='play'||P.hist.length===cupN||mySeat()<0&&!isHost())return;cupN=P.hist.length;setTimeout(()=>sb.functions.invoke('shelem-cup',{body:{op:'sync',id:CUPID}}).catch(()=>{}),isHost()?0:1500+Math.random()*1500)}
 let UID=null,P=null,PV=0,D={},CH=null,ONLINE=new Set(),OFF=0;
 const sNow=()=>Date.now()-OFF;
 const C={sel:[],tr:null,pick:null,bidV:null,bidFor:null,played:null,hid:null,lastK:null,winShown:false};
@@ -245,7 +249,7 @@ async function call(o){if(!sb)return{err:'کتابخانهٔ اتصال بارگ
 async function act(o){const r=await call(o);if(r.err)toast(r.err);return r}
 function setPub(p){if(!p||(p.v&&p.v<PV))return;PV=p.v||PV;const old=P;P=p;
  if(P.h&&old&&old.h&&P.h.last&&(!old.h.last||old.h.last.k!==P.h.last.k)&&P.h.ph!=='done'){}
- schedTick();saveGame();render()}
+ schedTick();saveGame();cupSync();render()}
 function saveGame(){if(!P||!CODE||SLOT)return;const me=P.players.find(x=>x.u===UID);if(!me||me.w)return;const L0=LS.get('shelem-games',[]).filter(g=>g.c!==CODE);
  const nm=t=>[t,t+2].map(s=>{const u=P.seats[s],q=P.players.find(x=>x.u===u);return q?q.n:'?'}).join(' و ');
  L0.unshift({c:CODE,t:Date.now(),a:P.seats.every(Boolean)?nm(0):'',b:P.seats.every(Boolean)?nm(1):'',sc:P.sc,n:P.hist.length,st:P.win!=null?'end':P.st});LS.set('shelem-games',L0.slice(0,15))}
