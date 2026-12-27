@@ -131,7 +131,7 @@ document.addEventListener('click',async e=>{if(e.target.id==='sh'){closeM();retu
  else if(a==='st')op({op:'start',m:M,f:0});else if(a==='ro')makeRoom();
  else if(a==='rl')share('میز شلم: بازی '+M+' در '+C.name,GAME+'?r='+C.R[M].room+'&cup='+ID);
  else if(a==='sw')op({op:'swap',m:M});else if(a==='hx'){F={p:null,bid:'',opp:'',tot:F.tot,k:null};sheet()}
- else if(a==='hs'){if(HANDS==null||!pv().ok)return;if(document.activeElement)document.activeElement.blur();t.disabled=true;const r=await op({op:F.k!=null?'fix':'hand',m:M,n,k:F.k,h:{p:F.p,bid:num(F.bid),opp:num(F.opp),tot:F.tot}});if(!r.err){F={p:null,bid:'',opp:'',tot:F.tot,k:null};$('#shp').scrollTop=0;const R=C.R[M];toast(R&&R.s==='done'?'🏆 بازی تمام شد؛ جدول تازه شد.':'دست ثبت شد.')}sheet();pvShow()}
+ else if(a==='hs'){if(HANDS==null||!pv().ok)return;if(document.activeElement)document.activeElement.blur();t.disabled=true;const r=await op({op:F.k!=null?'fix':'hand',m:M,n,i:F.k,h:{p:F.p,bid:num(F.bid),opp:num(F.opp),tot:F.tot}});if(!r.err){F={p:null,bid:'',opp:'',tot:F.tot,k:null};$('#shp').scrollTop=0;const R=C.R[M];toast(R&&R.s==='done'?'🏆 بازی تمام شد؛ جدول تازه شد.':'دست ثبت شد.')}sheet();pvShow()}
  else if(a==='ud'){if(confirm('آخرین دست حذف شود؟'))op({op:'undo',m:M,n})}
  else if(a==='t-'||a==='t+')op({op:'tbl',m:M,tb:Math.max(1,Math.min(30,tb+(a==='t+'?1:-1)))});
  else if(a==='mn'){const x=num(val('ma')),y=num(val('mb'));if(x==null||y==null){toast('امتیاز هر دو تیم را بنویسید.');return}if(!(await op({op:'manual',m:M,t:[x,y]})).err){$('#ma')&&($('#ma').value='');$('#mb')&&($('#mb').value='');toast('نتیجه ثبت شد.')}}

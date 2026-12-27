@@ -107,7 +107,7 @@ function cupOp(c,role,b,H){const op=b.op;
   if(+b.n!==h.length)return E('این بازی روی گوشی دیگری جلو رفته؛ جدول تازه شد، دوباره نگاه کنید.');
   if(op==='undo'){if(!h.length)return{noop:1};h.pop();return put(h)}
   const x=tidy(b.h,c.set);if(x.err)return x;
-  if(op==='hand'){if(R&&R.s==='done')return E('این بازی تمام شده است.');if(h.length>=80)return E('تعداد دست‌ها زیاد است.');h.push(x)}else{const k=int(b.k,0,h.length-1,-1);if(k<0)return E('این دست پیدا نشد.');h[k]=x}
+  if(op==='hand'){if(R&&R.s==='done')return E('این بازی تمام شده است.');if(h.length>=80)return E('تعداد دست‌ها زیاد است.');h.push(x)}else{const k=int(b.i,0,h.length-1,-1);if(k<0)return E('این دست پیدا نشد.');h[k]=x}
   return put(h,R?null:{f:0})}
  return E('دستور ناشناخته.')}
 /* copy an online room's score into its match; which side of the room is which team is told from the names */
