@@ -37,13 +37,13 @@ function plan(M,tb){tb=Math.max(1,Math.min(30,tb||1));const use={},busy={},wv={}
  return M}
 const roundName=m=>m.th?'رده‌بندی (مقام سوم)':m.z===2?'فینال':m.z===4?'نیمه‌نهایی':m.z===8?'یک‌چهارم نهایی':m.z===16?'یک‌هشتم نهایی':m.z===32?'یک‌شانزدهم نهایی':'دور '+faN(m.r);
 /* everything shown is worked out from the draw and the results */
-function derive(c,R){R=R||{};const by={},M=[];const groups=(c.groups||[]).map(t=>({t,rows:t.map(i=>({i,p:0,w:0,d:0,l:0,f:0,a:0,pts:0})),left:0}));
+function derive(c,R){R=R||{};const by={},M=[];const groups=(c.groups||[]).map(t=>({t,rows:t.map(i=>({i,p:0,w:0,l:0,f:0,a:0,pts:0})),left:0}));
  const lab=s=>s==null?'؟':typeof s==='number'?tname(c.teams[s]):s.g!=null?'تیم '+faN(s.p)+' گروه '+GL[s.g]:(s.w?'برندهٔ':'بازندهٔ')+' بازی '+faN(s.w||s.l);
  const get=s=>{if(typeof s==='number')return s;if(s.g!=null){const G=groups[s.g];return G.left?null:G.rows[s.p-1].i}const m=by[s.w||s.l];if(!m||!m.R||m.R.s!=='done'||m.R.w<0)return null;return(m.R.w===0)===!!s.w?m.A:m.B};
  let sorted=false;const sortG=()=>{if(sorted)return;sorted=true;groups.forEach(G=>G.rows.sort((x,y)=>y.pts-x.pts||(y.f-y.a)-(x.f-x.a)||y.f-x.f||x.i-y.i))};
  for(const m0 of c.matches){const m=Object.assign({},m0,{R:R[m0.id]||null});if(m.k==='k')sortG();m.A=get(m.a);m.B=get(m.b);m.na=m.A==null?lab(m.a):tname(c.teams[m.A]);m.nb=m.B==null?lab(m.b):tname(c.teams[m.B]);m.ready=m.A!=null&&m.B!=null;by[m.id]=m;M.push(m);
   if(m.k==='g'){const G=groups[m.g];if(!m.R||m.R.s!=='done'){G.left++;continue}const x=G.rows.find(r=>r.i===m.A),y=G.rows.find(r=>r.i===m.B),t=m.R.t;x.p++;y.p++;x.f+=t[0];x.a+=t[1];y.f+=t[1];y.a+=t[0];
-   if(m.R.w===0){x.w++;x.pts+=2;y.l++}else if(m.R.w===1){y.w++;y.pts+=2;x.l++}else{x.d++;y.d++;x.pts++;y.pts++}}}
+   if(m.R.w===0){x.w++;x.pts++;y.l++}else{y.w++;y.pts++;x.l++}}}
  sortG();const done=M.filter(m=>m.R&&m.R.s==='done').length;let pod=[];const fin=M.find(m=>m.fin&&m.k==='k'),th=M.find(m=>m.th);
  if(fin){if(fin.R&&fin.R.s==='done'&&fin.R.w>=0){pod=fin.R.w?[fin.B,fin.A]:[fin.A,fin.B];if(th&&th.R&&th.R.s==='done'&&th.R.w>=0)pod.push(th.R.w?th.B:th.A)}}
  else if(M.length&&done===M.length)pod=groups[0].rows.slice(0,3).map(r=>r.i);
@@ -51,9 +51,9 @@ function derive(c,R){R=R||{};const by={},M=[];const groups=(c.groups||[]).map(t=
 /* house rules, the same as the online table and the notebook */
 function calc(h,pen){const T=h.tot,opp=T-h.tak,r=[0,0],o=1-h.who;if(h.tak===T)r[h.who]=2*T;else if(h.tak>=h.bid){r[h.who]=h.tak;r[o]=opp}else{r[h.who]=-h.bid*(pen===2||(pen===3&&opp>h.tak)||h.bid===T?2:1);r[o]=opp}return r}
 const over=(t,T)=>Math.max(t[0],t[1])>=T||Math.abs(t[0]-t[1])>=T;
-/* running result of a match; a knockout match cannot end level */
-function sum(hands,set,ko){let t=[0,0];for(const h of hands){const r=calc(h,set.pen);t=[t[0]+r[0],t[1]+r[1]]}
- const e=hands.length&&over(t,set.target)&&!(ko&&t[0]===t[1]);return{t,n:hands.length,s:e?'done':'live',w:e?(t[0]===t[1]?-1:t[0]>t[1]?0:1):null}}
+/* running result of a match; there is always one winner, so a level score plays on */
+function sum(hands,set){let t=[0,0];for(const h of hands){const r=calc(h,set.pen);t=[t[0]+r[0],t[1]+r[1]]}
+ const e=hands.length&&over(t,set.target)&&t[0]!==t[1];return{t,n:hands.length,s:e?'done':'live',w:e?(t[0]>t[1]?0:1):null}}
 const seat=(c,m,i)=>{const T=c.teams[i%2?m.B:m.A];return T&&(T.p[i>>1]||T.p[0])||'؟'};
 
 /* ---------- views (strings; u = {fa,esc,mark}) ---------- */
@@ -66,7 +66,7 @@ const view=u=>{const {fa,esc}=u;
   live:d=>{const L=d.M.filter(m=>m.R&&m.R.s==='live').sort((a,b)=>(a.R.tb||a.tb)-(b.R.tb||b.tb)),N=d.M.filter(m=>!m.R&&m.ready).sort((a,b)=>a.wv-b.wv||a.tb-b.tb).slice(0,8);
    return `<h3 class="cx-c">الان روی میزها</h3>${L.length?`<div class="cx-g">${L.map(m=>match(m)).join('')}</div>`:'<p class="cx-e">الان هیچ میزی در حال بازی نیست.</p>'}${N.length?`<h3 class="cx-c">بازی‌های بعدی</h3><div class="cx-g">${N.map(m=>match(m)).join('')}</div>`:''}`},
   plan:d=>{const W={};d.M.forEach(m=>(W[m.wv]=W[m.wv]||[]).push(m));return Object.keys(W).map(w=>`<h3 class="cx-c">نوبت ${fa(+w)}</h3><div class="cx-g">${W[w].map(m=>match(m)).join('')}</div>`).join('')},
-  table:(d,adv)=>d.groups.map((G,g)=>`${d.groups.length>1?`<h3 class="cx-c">گروه ${GL[g]}</h3>`:''}<div class="cx-x"><table class="cx-tb"><thead><tr><th>#</th><th>تیم</th><th>امتیاز</th><th>بازی</th><th>برد</th><th>باخت</th><th>تفاضل</th><th>مساوی</th></tr></thead><tbody>${G.rows.map((r,k)=>{const f=r.f-r.a;return `<tr class="${adv&&k<adv?'up':''}"><td>${fa(k+1)}</td><td class="nm">${esc(tname(u.teams[r.i]))}</td><td><b>${fa(r.pts)}</b></td><td>${fa(r.p)}</td><td>${fa(r.w)}</td><td>${fa(r.l)}</td><td dir="ltr">${fa(f)}</td><td>${fa(r.d)}</td></tr>`}).join('')}</tbody></table></div>`).join('')+`<p class="cx-e">هر برد ۲ امتیاز و مساوی ۱ امتیاز دارد. در امتیاز برابر، تفاضل و بعد مجموع امتیازهای شلم تعیین‌کننده است.${adv?' تیم‌های رنگی صعود می‌کنند.':''}</p>`,
+  table:(d,adv)=>d.groups.map((G,g)=>`${d.groups.length>1?`<h3 class="cx-c">گروه ${GL[g]}</h3>`:''}<div class="cx-x"><table class="cx-tb"><thead><tr><th>#</th><th>تیم</th><th>امتیاز</th><th>بازی</th><th>برد</th><th>باخت</th><th>تفاضل</th></tr></thead><tbody>${G.rows.map((r,k)=>{const f=r.f-r.a;return `<tr class="${adv&&k<adv?'up':''}"><td>${fa(k+1)}</td><td class="nm">${esc(tname(u.teams[r.i]))}</td><td><b>${fa(r.pts)}</b></td><td>${fa(r.p)}</td><td>${fa(r.w)}</td><td>${fa(r.l)}</td><td dir="ltr">${fa(f)}</td></tr>`}).join('')}</tbody></table></div>`).join('')+`<p class="cx-e">هر برد ۱ امتیاز دارد. اگر امتیاز دو تیم برابر شد، تفاضل و بعد مجموع امتیازهای شلم تعیین‌کننده است.${adv?' تیم‌های رنگی صعود می‌کنند.':''}</p>`,
   tree:d=>{const K=d.M.filter(m=>m.k==='k'),C={};K.filter(m=>!m.th).forEach(m=>(C[m.r]=C[m.r]||[]).push(m));const th=K.find(m=>m.th);
    return `<div class="cx-x"><div class="cx-k">${Object.values(C).map(L=>`<div class="cx-col"><h3 class="cx-c">${roundName(L[0])}</h3><div class="cx-cb">${L.map(m=>match(m,1)).join('')}</div></div>`).join('')}</div></div>${th?`<h3 class="cx-c">${roundName(th)}</h3><div class="cx-g">${match(th,1)}</div>`:''}`},
   podium:d=>d.pod.length?`<div class="cx-p"><div class="cx-cup">🏆</div><b>${esc(tname(u.teams[d.pod[0]]))}</b><span>قهرمان تورنومنت</span>${d.pod[1]!=null?`<small>🥈 ${esc(tname(u.teams[d.pod[1]]))}${d.pod[2]!=null?' · 🥉 '+esc(tname(u.teams[d.pod[2]])):''}</small>`:''}</div>`:''}};
@@ -93,14 +93,14 @@ function cupOp(c,role,b,H){const op=b.op;
   if(b.set){if(Object.keys(c.R).length&&(+b.set.target!==c.set.target||+b.set.pen!==c.set.pen))return E('بعد از شروع بازی‌ها امتیاز پایان و جریمه عوض نمی‌شود.');c.set=rules(b.set,c.set)}
   if(b.tb){const tb=int(b.tb,1,30,c.tb);if(tb!==c.tb){c.tb=tb;CUP.plan(c.matches,tb)}}return{}}
  if(op==='redraw'){if(role!=='m')return E('فقط مدیر تورنومنت.');const r=newCup(Object.assign({name:c.name,set:c.set,fmt:c.fmt,legs:c.legs,ng:c.ng,adv:c.adv,third:c.third,tb:c.tb,teams:c.teams},b.cup||{}));if(r.err)return r;for(const k in c)delete c[k];Object.assign(c,r.c);return{wipe:1}}
- const id=+b.m,before=CUP.derive(c,c.R),m=before.by[id];if(!m)return E('این بازی پیدا نشد.');const R=c.R[id],ko=m.k==='k';
+ const id=+b.m,before=CUP.derive(c,c.R),m=before.by[id];if(!m)return E('این بازی پیدا نشد.');const R=c.R[id];
  if(op==='tbl'){const t=int(b.tb,1,30,0);if(!t)return E('شمارهٔ میز درست نیست.');if(R)R.tb=t;c.matches.find(x=>x.id===id).tb=t;return{}}
  if(op==='clear'){if(role!=='m')return E('پاک کردن نتیجه فقط کار مدیر است.');if(!R)return{noop:1};delete c.R[id];const g=guard(c,before);return g?E(g):{H:[]}}
  if(!m.ready)return E('هنوز هر دو تیم این بازی معلوم نشده‌اند.');
- const put=(h,x)=>{const s=CUP.sum(h,c.set,ko);c.R[id]=Object.assign({},c.R[id]||{},s,x||{});const g=guard(c,before);return g?E(g):{H:h}};
+ const put=(h,x)=>{const s=CUP.sum(h,c.set);c.R[id]=Object.assign({},c.R[id]||{},s,x||{});const g=guard(c,before);return g?E(g):{H:h}};
  if(op==='start'){if(R)return{noop:1};c.R[id]={s:'live',t:[0,0],n:0,w:null,f:int(b.f,0,3,0)};return{H:[]}}
- if(op==='manual'){if(role!=='m')return E('ثبت نتیجهٔ نهایی فقط کار مدیر است.');const t=[+(b.t||[])[0],+(b.t||[])[1]];if(!t.every(v=>Number.isInteger(v)&&Math.abs(v)<=30000))return E('امتیازها را درست بنویسید.');if(ko&&t[0]===t[1])return E('بازی حذفی مساوی نمی‌شود.');
-  c.R[id]=Object.assign({n:0},R||{},{s:'done',t,w:t[0]===t[1]?-1:t[0]>t[1]?0:1,man:1});const g=guard(c,before);return g?E(g):{}}
+ if(op==='manual'){if(role!=='m')return E('ثبت نتیجهٔ نهایی فقط کار مدیر است.');const t=[+(b.t||[])[0],+(b.t||[])[1]];if(!t.every(v=>Number.isInteger(v)&&Math.abs(v)<=30000))return E('امتیازها را درست بنویسید.');if(t[0]===t[1])return E('بازی مساوی نداریم؛ امتیاز یکی باید بیشتر باشد.');
+  c.R[id]=Object.assign({n:0},R||{},{s:'done',t,w:t[0]>t[1]?0:1,man:1});const g=guard(c,before);return g?E(g):{}}
  if(op==='link'){if(R&&(R.n||R.s==='done'))return E('این بازی شروع شده است.');if(!/^[a-z0-9]{6}$/.test(String(b.room)))return E('کد اتاق درست نیست.');if(Object.values(c.R).some(r=>r.room===b.room))return E('این اتاق برای بازی دیگری است.');c.R[id]={s:'live',t:[0,0],n:0,w:null,room:b.room};return{H:[]}}
  if(op==='swap'){if(!R||!R.room)return E('این بازی اتاق آنلاین ندارد.');if(R.man)return E('نتیجه دستی ثبت شده است.');const h=(H||[]).map(x=>Object.assign({},x,{who:1-x.who}));return put(h,{sw:R.sw?0:1,swm:1})}
  if(['hand','fix','undo'].includes(op)){if(R&&R.room)return E('امتیاز این بازی خودکار از اتاق آنلاین می‌آید.');if(R&&R.man)return E('نتیجهٔ این بازی دستی ثبت شده است.');const h=(H||[]).slice();
@@ -116,7 +116,7 @@ function pullRoom(c,id,pub){const R=c.R[id];if(!R||!R.room||R.s==='done'||!pub||
  let sw=R.sw||0;if(!R.swm&&!R.n){const nm=(pub.seats||[]).map(u=>{const p=(pub.players||[]).find(x=>x.u===u);return p?nk(p.n):''}),A=c.teams[m.A].p.filter(Boolean).map(nk),B=c.teams[m.B].p.filter(Boolean).map(nk);
   const q=(T,s)=>[s,s+2].filter(i=>T.includes(nm[i])).length;sw=q(A,1)+q(B,0)>q(A,0)+q(B,1)?1:0}
  const h=hist.slice(0,80).map(x=>({who:(x.hk%2)^sw,pn:clean(x.hn,24),bid:x.bid,tak:x.tak,tot:x.T}));
- const rt=pub.sc||[0,0],t=sw?[rt[1],rt[0]]:[rt[0],rt[1]];let w=null;if(pub.win!=null){w=pub.win<0?-1:sw?1-pub.win:pub.win;if(w<0&&m.k==='k')w=null}
+ const rt=pub.sc||[0,0],t=sw?[rt[1],rt[0]]:[rt[0],rt[1]];let w=null;if(pub.win!=null){w=pub.win<0?-1:sw?1-pub.win:pub.win;if(w<0)w=null}
  const nx=Object.assign({},R,{t,n:hist.length,sw,go:1,s:w==null?'live':'done',w});if(JSON.stringify(nx)===JSON.stringify(R))return null;c.R[id]=nx;if(guard(c,before)){c.R[id]=R;return null}return h}
 const SB_URL=Deno.env.get('SUPABASE_URL');
 const SB_KEY=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')||Deno.env.get('SUPABASE_SECRET_KEY');
