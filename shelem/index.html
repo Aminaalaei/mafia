@@ -309,7 +309,10 @@ function render(){devbar();dock();setSheet();const app=$('#app'),k=screenKey(),a
  const me=P.players.find(x=>x.u===UID);
  if(!me)return joinScreen();
  if(P.st==='lobby')return lobby();
- table();try{const y=sessionStorage.getItem('shelem-y');if(y!=null){sessionStorage.removeItem('shelem-y');scrollTo(0,+y)}}catch(_){}}
+ table();try{const y=sessionStorage.getItem('shelem-y');if(y!=null){sessionStorage.removeItem('shelem-y');scrollTo(0,+y)}}catch(_){}showBid()}
+/* my turn to bid: bring the controls fully into view, above the bottom bar */
+function showBid(){const b=document.querySelector('.bidbox'),h=P&&P.h;if(!b||!h){C.bidSeen='';return}const k=h.id+'|'+h.bids.length+'|'+(h.ds||0);if(C.bidSeen===k)return;C.bidSeen=k;
+ requestAnimationFrame(()=>{const x=document.querySelector('.bidbox');if(!x)return;const r=x.getBoundingClientRect(),d=$('#dock'),lim=(d.hidden?innerHeight:d.getBoundingClientRect().top)-10;if(r.bottom>lim)scrollBy(0,r.bottom-lim);else if(r.top<150)scrollBy(0,r.top-150)})}
 function home(){const nm=LS.get('shelem-name','');
  $('#app').innerHTML=`<div class="panel"><h2>یک دست شلم با دوستان</h2><p class="mute">اتاق بسازید و لینکش را برای سه نفر دیگر بفرستید. کسی به حساب کاربری نیاز ندارد؛ فقط با یک اسم وارد می‌شوند.</p>
  <label class="mute" for="nm">اسم شما</label><input type="text" id="nm" maxlength="20" value="${esc(nm)}" placeholder="مثلاً امین">
@@ -389,7 +392,7 @@ function rulesHTML(){const j=P.set.joker;return `<details style="margin-top:8px"
  <li>باید هم‌خال بازی کرد؛ اگر آن خال را نداری، هر کارتی آزاد است.${j?' جوکرها جزو حکم‌اند و از همهٔ حکم‌ها بالاترند (بزرگ از کوچک بالاتر).':''}</li>
  <li>اگر حاکم به خوانده برسد هر تیم امتیاز گرفته‌اش را می‌برد. اگر نرسد، خوانده از حاکم کم می‌شود (${PEN[P.set.pen]}) و تیم مقابل امتیازش را می‌برد. گرفتن همهٔ امتیازها شلم است و دوبرابر حساب می‌شود؛ شلمِ خوانده‌شده‌ای که نرسد همیشه دوبل منفی است.</li>
  <li>نوبت‌ها پادساعتگرد می‌چرخد و پخش‌کننده هر دست عوض می‌شود.</li>
- <li>زمان خواندن هر نفر ${fa(secs('bid'))} ثانیه است و اگر نخواند، پاس حساب می‌شود. زمان انداختن کارت ${fa(secs('play'))} ثانیه است و نفر اولِ هر دست ${fa(secs('lead'))} ثانیه دارد؛ اگر وقت تمام شود، پایین‌ترین کارت مجاز خودکار بازی می‌شود. حاکم برای خواباندن کارت‌ها و انتخاب حکم ${fa(secs('wid'))} ثانیه دارد و اگر تمام نکند ${fa(secs('ext'))} ثانیهٔ دیگر؛ بعد از آن کارت‌ها و حکم خودکار انتخاب می‌شود. اگر فقط یک کارت مجاز داشته باشید (مثلاً تنها کارتِ خالِ بازی‌شده) یا کارت آخر باشد، خودکار بازی می‌شود.</li>
+ <li>زمان خواندن هر نفر ${fa(secs('bid'))} ثانیه است و اگر وقتش تمام شود، پاس حساب نمی‌شود: نوبت رد می‌شود و یک بار دیگر به او می‌رسد. فقط بار دوم در همان دست پاس حساب می‌شود. زمان انداختن کارت ${fa(secs('play'))} ثانیه است و نفر اولِ هر دست ${fa(secs('lead'))} ثانیه دارد؛ اگر وقت تمام شود، پایین‌ترین کارت مجاز خودکار بازی می‌شود. حاکم برای خواباندن کارت‌ها و انتخاب حکم ${fa(secs('wid'))} ثانیه دارد و اگر تمام نکند ${fa(secs('ext'))} ثانیهٔ دیگر؛ بعد از آن کارت‌ها و حکم خودکار انتخاب می‌شود. اگر فقط یک کارت مجاز داشته باشید (مثلاً تنها کارتِ خالِ بازی‌شده) یا کارت آخر باشد، خودکار بازی می‌شود.</li>
  <li>🤖 جانشین: گرداننده می‌تواند به جای هر بازیکن غایب جانشین بگذارد، و هر بازیکن هم برای خودش.${P.set.autoBot===false?'':' اگر کسی دو نوبت پشت سر هم بازی نکند، جانشین خودش می‌نشیند.'} جانشین فقط کارت‌های همان بازیکن و کارت‌های بازی‌شده را می‌بیند.</li></ul></details>`}
 
 /* the hand in columns, one per suit, so 12 to 18 cards stay large and readable on a phone; jokers join the trump column */
@@ -402,7 +405,7 @@ function table(){const h=P.h,my=mySeat(),seen=my<0&&D.w&&h&&D.w.hid===h.id?D.w:n
  const newDeal=C.hid!==h.id;if(newDeal){C.hid=h.id;C.sel=[];C.tr=null;C.played=null;C.bidV=null;C.winShown=false}
  const tag=s=>{const p=pos(s),u=P.seats[s],turn=h.cur===s&&phase!=='done',my=s===mySeat();
   const lb=[...h.bids].reverse().find(x=>x[0]===s);let bub='';
-  if(phase==='bid'&&lb)bub=lb[1]?`<span class="bub">${fa(lb[1])}</span>`:`<span class="bub pass">پاس</span>`;
+  if(phase==='bid'&&lb)bub=lb[1]?`<span class="bub">${fa(lb[1])}</span>`:`<span class="bub pass">پاس</span>`;else if(phase==='bid'&&(h.sk||[]).includes(s)&&h.cur!==s)bub='<span class="bub pass">⏳ وقت گذشت</span>';
   const bd=[];if(P.dealer===s)bd.push('<span>🂠 پخش</span>');if(h.hk===s)bd.push(`<span style="color:var(--gold2)">👑 ${fa(h.bid)}</span>`);
   return `<div class="ptag pos${p} t${s%2} ${turn?'turn':''}">${p===0?'':`<div class="backs">${'<i></i>'.repeat(Math.min(h.cnt[s],12))}</div>`}<div class="nm" data-u="${u}">${botAt(s)?'🤖':`<span class="dot ${online(u)?'on':''}"></span>`} ${esc(pname(s))}${my?' (شما)':''}</div><div class="bd">${bd.join('')}${bub}${turn&&h.dl?`<span class="cd" data-dl="${h.dl}" data-auto="${h.auto?1:''}"></span>`:''}</div></div>`};
  const lk=h.last?h.id+'-'+h.last.k:null;if(C.seenK===undefined)C.seenK=lk;

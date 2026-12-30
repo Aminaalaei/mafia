@@ -52,6 +52,9 @@ function deal(G){const j=G.set.joker,d=shuffle(deck(j)),W=j?6:4,H=[[],[],[],[]];
 }
 function startGame(G){G.paused=0;G.sub=0;G.st='play';G.sc=[0,0];G.hist=[];G.win=null;G.dealer=rnd(4);deal(G);L(G,'بازی شروع شد.')}
 
+/* next to bid: not someone who passed, nor the one who already holds the highest bid */
+function nextBidder(h){let n=(h.cur+1)%4;while(n!==h.cur&&(h.passed.includes(n)||(h.high&&h.high[0]===n)))n=(n+1)%4;return n}
+
 /* ---- the substitute 🤖: plays a seat while its player is away (p.bot: 1 switched on by hand, 2 by itself after two missed turns) ---- */
 const botOf=(G,s)=>{const p=G.P[G.seats[s]];return p&&p.bot||0};
 const setBot=(G,u,v)=>{const p=G.P[u];if(v)p.bot=v;else delete p.bot;delete p.ms;const h=G.h;if(h&&h.cur!=null&&G.seats[h.cur]===u)h.tk=null};
@@ -136,7 +139,8 @@ function applyOp(G,uid,b){const op=b.op,me=G.P[uid],isHost=uid===G.host,h=G.h;co
   const cu=G.seats[h.cur];
   if(G.P[cu].bot){let m=null;try{m=botMove(G)}catch(e){console.error('bot',e)}if(m){const r=applyOp(G,cu,m);if(!r.err)return r;console.error('bot move refused',r.err)}}
   else if(!(h.ph==='play'&&h.auto)){missed(G,cu);if(G.P[cu].bot)return{}}
-  if(h.ph==='bid')return applyOp(G,cu,{op:'bid',pass:1});
+  /* running out of time is not a pass: the turn moves on and comes back once more; only a second miss in the same hand passes */
+  if(h.ph==='bid'){const sk=h.sk=h.sk||[];if(!sk.includes(h.cur)){sk.push(h.cur);L(G,'⏳ وقت '+G.P[cu].n+' تمام شد؛ پاس حساب نشد و یک نوبت دیگر برای خواندن دارد.');h.cur=nextBidder(h);h.tk=null;return{}}return applyOp(G,cu,{op:'bid',pass:1})}
   if(h.ph==='play'){const ok=legalNow(h,h.cur),sc=c=>(eff(c,h.tr)===h.tr?1000:0)+val(c);const pick=h.auto?ok[0]:ok.slice().sort((a,c)=>sc(a)-sc(c))[0];return applyOp(G,cu,{op:'play',c:pick})}
   if(h.ph==='wid'){if(!h.ext){h.ext=1;h.ds=Date.now();h.dl=h.ds+secs(G,'ext')*1000;L(G,G.P[cu].n+' '+secs(G,'ext')+' ثانیهٔ دیگر برای خواباندن و انتخاب حکم دارد.');return{}}
    const hand=h.H[h.hk],cnt={S:0,H:0,C:0,D:0};
@@ -153,7 +157,7 @@ function applyOp(G,uid,b){const op=b.op,me=G.P[uid],isHost=uid===G.host,h=G.h;co
   else{const v=+b.v,min=h.high?h.high[1]+5:100;if(!Number.isInteger(v)||v%5||v<min||v>h.T)return E('مقدار باید از '+min+' تا '+h.T+' و مضرب ۵ باشد.');h.high=[s,v];h.bids.push([s,v])}
   if(h.passed.length===4){L(G,'همه پاس دادند؛ ورق‌ها دوباره پخش شد.');G.dealer=(G.dealer+1)%4;deal(G);return{}}
   if(h.high&&(h.passed.length===3||h.high[1]===h.T)){h.hk=h.high[0];h.bid=h.high[1];h.ph='wid';h.cur=h.hk;h.H[h.hk]=h.H[h.hk].concat(h.wid);return{}}
-  let n=(h.cur+1)%4;while(h.passed.includes(n))n=(n+1)%4;h.cur=n;return{}}
+  h.cur=nextBidder(h);return{}}
  if(op==='disc'){if(h.ph!=='wid'||s!==h.hk)return E('الان نوبت خوابیدن کارت نیست.');
   const cs=Array.isArray(b.c)?b.c.map(String):[];if(new Set(cs).size!==h.W||cs.length!==h.W)return E('دقیقاً '+h.W+' کارت انتخاب کنید.');
   if(!cs.every(c=>h.H[s].includes(c)))return E('کارت‌ها درست نیستند.');if(!SUITS.includes(b.tr))return E('حکم را انتخاب کنید.');if(!h.H[s].some(c=>suitOf(c)===b.tr&&!cs.includes(c)))return E('همهٔ حکم‌ها را نمی‌شود خواباند؛ دست‌کم یک '+SN[b.tr]+' نگه دارید.');
@@ -180,7 +184,7 @@ function step(G,uid,b){const mine=['bid','disc','play'].includes(b.op),r=applyOp
  if(!r.err&&!r.noop)setTimer(G);return r}
 function views(G){const players=Object.entries(G.P).map(([u,p])=>({u,n:p.n,s:G.seats.indexOf(u),w:p.spec?1:0,b:p.bot||0,wt:G.h&&p.wt!=null&&!G.seats.includes(u)?p.wt:null}));const h=G.h;let hp=null;
  if(h){const pt=[0,1].map(t=>h.won[t].reduce((a,c)=>a+pts(c),0)+5*h.tw[t]);
-  hp={id:h.id,ph:h.ph,W:h.W,T:h.T,cnt:h.H.map(x=>x.length),bids:h.bids,passed:h.passed,cur:h.cur,high:h.high,hk:h.hk,bid:h.bid,tr:h.tr,trick:h.trick,last:h.last,tw:h.tw,pt,res:h.res,dl:h.dl||null,ds:h.ds||null,ext:h.ext||0,auto:h.auto||0,disc:h.ph==='done'?h.disc:null,at:h.at}}
+  hp={id:h.id,ph:h.ph,W:h.W,T:h.T,cnt:h.H.map(x=>x.length),bids:h.bids,passed:h.passed,sk:h.sk||[],cur:h.cur,high:h.high,hk:h.hk,bid:h.bid,tr:h.tr,trick:h.trick,last:h.last,tw:h.tw,pt,res:h.res,dl:h.dl||null,ds:h.ds||null,ext:h.ext||0,auto:h.auto||0,disc:h.ph==='done'?h.disc:null,at:h.at}}
  const pub={host:G.host,st:G.st,set:G.set,players,seats:G.seats,req:G.req.map(r=>({u:r.u,n:r.n})),sc:G.sc,hist:G.hist,dealer:G.dealer,h:hp,log:G.log.slice(0,15),win:G.win,paused:G.paused||0,sub:G.sub||0};
  const priv={};for(const u of Object.keys(G.P)){const s=G.seats.indexOf(u);const d={me:G.P[u].n,chat:G.chat||[]};
   if(h&&s>=0){d.hand=sortHand(h.H[s],h.tr);d.hid=h.id;if(h.ph==='wid'&&s===h.hk)d.wid=h.wid;if(h.ph==='play'&&h.cur===s)d.ok=legalNow(h,s)}
