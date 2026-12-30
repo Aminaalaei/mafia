@@ -254,7 +254,7 @@ function saveGame(){if(!P||!CODE||SLOT)return;const me=P.players.find(x=>x.u===U
  const nm=t=>[t,t+2].map(s=>{const u=P.seats[s],q=P.players.find(x=>x.u===u);return q?q.n:'?'}).join(' و ');
  L0.unshift({c:CODE,t:Date.now(),a:P.seats.every(Boolean)?nm(0):'',b:P.seats.every(Boolean)?nm(1):'',sc:P.sc,n:P.hist.length,st:P.win!=null?'end':P.st});LS.set('shelem-games',L0.slice(0,15))}
 function schedTick(){clearTimeout(C.tt);const h=P&&P.h;if(!h||!h.dl||P.st!=='play'||!P.players.find(x=>x.u===UID))return;const dl=h.dl;
- const ms=dl-sNow()+(h.auto?80:250)+Math.random()*(h.auto?150:700);C.tt=setTimeout(async()=>{const r=await call({op:'tick',dl});if(r&&r.noop&&P.h&&P.h.dl===dl)C.tt=setTimeout(()=>schedTick(),900)},Math.max(0,ms))}
+ const quick=h.auto||(h.cur!=null&&botAt(h.cur)),ms=dl-sNow()+(quick?80:250)+Math.random()*(quick?(h.auto?150:450):700);C.tt=setTimeout(async()=>{const r=await call({op:'tick',dl});if(r&&r.noop&&P.h&&P.h.dl===dl)C.tt=setTimeout(()=>schedTick(),900)},Math.max(0,ms))}
 setInterval(()=>{document.querySelectorAll('.tbar[data-dl]').forEach(e=>{const dl=+e.dataset.dl,ds=+e.dataset.ds||dl-30000,now=sNow(),f=Math.max(0,Math.min(1,(now-ds)/Math.max(1,dl-ds))),s=Math.max(0,Math.ceil((dl-now)/1000));e.firstElementChild.style.width=(f*100).toFixed(1)+'%';e.classList.toggle('low',s<=5);const t=e.querySelector('.tsec'),tx=s>0?fa(s)+' ثانیه':'';if(t&&t.textContent!==tx)t.textContent=tx});document.querySelectorAll('.cd[data-dl]').forEach(e=>{const dl=+e.dataset.dl;if(!dl){e.textContent='';return}if(e.dataset.auto){e.textContent='⚡';return}const s=Math.max(0,Math.ceil((dl-sNow())/1000));const t=s>0?fa(s):'';if(e.textContent!==t)e.textContent=t;e.classList.toggle('low',s>0&&s<=5)})},250);
 function setPriv(d){D=d||{};chNew();render()}
 async function refetch(){if(!sb||!CODE)return;const [a,b]=await Promise.all([sb.from('sh_rooms').select('pub').eq('id',CODE).maybeSingle(),sb.from('sh_priv').select('data').eq('room_id',CODE).eq('uid',UID).maybeSingle()]);
@@ -268,6 +268,7 @@ const isHost=()=>P&&P.host===UID;
 const talkOn=()=>!(P&&P.set&&P.set.talk===false);
 const pname=s=>{const u=P.seats[s];const p=P.players.find(x=>x.u===u);return p?p.n:'—'};
 const tname=t=>pname(t)+' و '+pname(t+2);
+const botAt=s=>{const p=P.players.find(x=>x.u===P.seats[s]);return p&&p.b||0};
 const online=u=>{const p=P.players.find(x=>x.u===u);return p&&ONLINE.has(p.n)};
 function cardHTML(c,w,cls){if(!c)return '';const st=w?`style="--w:${w}px"`:'';
  if(c==='BJ'||c==='SJ'){const big=c==='BJ';return `<div class="card jk ${big?'r':''} ${cls||''}" data-c="${c}" ${st}><div class="c1">JOKER</div><div class="mid">${big?'★':'☆'}</div><div class="pt">${big?'۲۰':'۱۵'}</div></div>`}
@@ -358,6 +359,7 @@ function setHTML(H,live){const d=H?'':'disabled',S=P.set,note=t=>live?`<br><smal
  <h3 style="margin:14px 0 0;font-size:16px;color:var(--gold2)">⏱ زمان هر نوبت (ثانیه)</h3>${live?'<div class="mute" style="font-size:13px">از نوبت بعد حساب می‌شود.</div>':''}
  ${Object.keys(TL).map(f=>{const v=(C.tm&&C.tm[f])||secs(f);return `<div class="setrow"><span>${TL[f]}</span><span class="stp">${H?`<button data-tf="${f}" data-d="-5" aria-label="کم کردن ${TL[f]}" ${v<=5?'disabled':''}>−</button>`:''}<b>${fa(v)}</b>${H?`<button data-tf="${f}" data-d="5" aria-label="زیاد کردن ${TL[f]}" ${v>=300?'disabled':''}>+</button>`:''}</span></div>`}).join('')}
  ${ck('talk',talkOn(),'🎙️ صحبت صوتی در بازی',live?'':'وسط بازی هم گرداننده می‌تواند باز یا بسته‌اش کند. چت نوشتاری همیشه باز است.')}
+ ${ck('autoBot',S.autoBot!==false,'🤖 جانشین خودکار','اگر کسی دو نوبت پشت سر هم بازی نکند، جانشین به جایش بازی می‌کند تا برگردد.')}
  ${ck('oneDev',S.oneDev!==false,'هر دستگاه فقط یک بازیکن','اگر دو گوشیِ هم‌مدل اشتباهی یکی حساب شدند، موقتاً خاموشش کنید.')}
  <div class="setrow"><span>امتیاز پایان بازی<br><small class="mute">رسیدن یک تیم به این امتیاز، یا رسیدن اختلاف دو تیم به آن.</small></span><input type="number" data-sc="target" aria-label="امتیاز پایان بازی" step="5" inputmode="numeric" value="${S.target}" ${d}></div>
  <div class="setrow" style="flex-wrap:wrap"><span>جریمهٔ نرسیدن به خوانده${note('در پایان همین دست حساب می‌شود.')}</span><select data-sc="pen" aria-label="جریمهٔ نرسیدن به خوانده" ${d} style="min-height:44px;border-radius:12px;background:#06142a;border:1px solid #ffffff33;padding:0 8px">${[3,1,2].map(k=>`<option value="${k}" ${S.pen===k?'selected':''}>${PEN[k]}</option>`).join('')}</select></div>`}
@@ -368,7 +370,7 @@ document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest
  clearTimeout(C.tmT);C.tmT=setTimeout(async()=>{const v=Object.assign({},C.tm);await setNow({k:'tm',v});if(JSON.stringify(C.tm)===JSON.stringify(v)){C.tm=null;render()}},700)});
 document.addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.sc;if(!k||!isHost())return;setNow({k,v:e.target.type==='checkbox'?e.target.checked:+enD(e.target.value)})});
 function setSheet(){const el=$('#setp');if(C.setO&&!(P&&P.st==='play'&&isHost()))C.setO=0;if(!C.setO){if(!el.hidden){el.hidden=true;document.documentElement.style.overflow=''}el._h='';return}
- const my=P.h&&!P.paused&&P.h.ph!=='done'&&P.h.cur===mySeat()&&mySeat()>=0,h=`<div class="shd"><h2 style="margin:0">⚙️ تنظیمات بازی</h2><button class="ghost" data-sx="1">بستن</button></div>${my?'<button class="btn" data-sx="1" style="width:100%;margin-bottom:8px">نوبت شماست — برگشت به میز</button>':''}${setHTML(true,true)}<button class="btn tq" data-sx="1" style="width:100%;margin-top:14px;min-height:50px">برگشت به میز</button>`;
+ const my=P.h&&!P.paused&&!botAt(mySeat())&&P.h.ph!=='done'&&P.h.cur===mySeat()&&mySeat()>=0,h=`<div class="shd"><h2 style="margin:0">⚙️ تنظیمات بازی</h2><button class="ghost" data-sx="1">بستن</button></div>${my?'<button class="btn" data-sx="1" style="width:100%;margin-bottom:8px">نوبت شماست — برگشت به میز</button>':''}${setHTML(true,true)}<button class="btn tq" data-sx="1" style="width:100%;margin-top:14px;min-height:50px">برگشت به میز</button>`;
  if(el.hidden){el.hidden=false;document.documentElement.style.overflow='hidden'}
  const ae=document.activeElement;if(el._h===h||(ae&&el.contains(ae)&&/^(SELECT|INPUT)$/.test(ae.tagName)&&ae.type!=='checkbox'))return;
  const bx=el.firstElementChild,y=bx.scrollTop;el._h=h;bx.innerHTML=h;bx.scrollTop=y}
@@ -382,7 +384,8 @@ function rulesHTML(){const j=P.set.joker;return `<details style="margin-top:8px"
  <li>باید هم‌خال بازی کرد؛ اگر آن خال را نداری، هر کارتی آزاد است.${j?' جوکرها جزو حکم‌اند و از همهٔ حکم‌ها بالاترند (بزرگ از کوچک بالاتر).':''}</li>
  <li>اگر حاکم به خوانده برسد هر تیم امتیاز گرفته‌اش را می‌برد. اگر نرسد، خوانده از حاکم کم می‌شود (${PEN[P.set.pen]}) و تیم مقابل امتیازش را می‌برد. گرفتن همهٔ امتیازها شلم است و دوبرابر حساب می‌شود؛ شلمِ خوانده‌شده‌ای که نرسد همیشه دوبل منفی است.</li>
  <li>نوبت‌ها پادساعتگرد می‌چرخد و پخش‌کننده هر دست عوض می‌شود.</li>
- <li>زمان خواندن هر نفر ${fa(secs('bid'))} ثانیه است و اگر نخواند، پاس حساب می‌شود. زمان انداختن کارت ${fa(secs('play'))} ثانیه است و نفر اولِ هر دست ${fa(secs('lead'))} ثانیه دارد؛ اگر وقت تمام شود، پایین‌ترین کارت مجاز خودکار بازی می‌شود. حاکم برای خواباندن کارت‌ها و انتخاب حکم ${fa(secs('wid'))} ثانیه دارد و اگر تمام نکند ${fa(secs('ext'))} ثانیهٔ دیگر؛ بعد از آن کارت‌ها و حکم خودکار انتخاب می‌شود. اگر فقط یک کارت مجاز داشته باشید (مثلاً تنها کارتِ خالِ بازی‌شده) یا کارت آخر باشد، خودکار بازی می‌شود.</li></ul></details>`}
+ <li>زمان خواندن هر نفر ${fa(secs('bid'))} ثانیه است و اگر نخواند، پاس حساب می‌شود. زمان انداختن کارت ${fa(secs('play'))} ثانیه است و نفر اولِ هر دست ${fa(secs('lead'))} ثانیه دارد؛ اگر وقت تمام شود، پایین‌ترین کارت مجاز خودکار بازی می‌شود. حاکم برای خواباندن کارت‌ها و انتخاب حکم ${fa(secs('wid'))} ثانیه دارد و اگر تمام نکند ${fa(secs('ext'))} ثانیهٔ دیگر؛ بعد از آن کارت‌ها و حکم خودکار انتخاب می‌شود. اگر فقط یک کارت مجاز داشته باشید (مثلاً تنها کارتِ خالِ بازی‌شده) یا کارت آخر باشد، خودکار بازی می‌شود.</li>
+ <li>🤖 جانشین: گرداننده می‌تواند به جای هر بازیکن غایب جانشین بگذارد، و هر بازیکن هم برای خودش.${P.set.autoBot===false?'':' اگر کسی دو نوبت پشت سر هم بازی نکند، جانشین خودش می‌نشیند.'} جانشین فقط کارت‌های همان بازیکن و کارت‌های بازی‌شده را می‌بیند.</li></ul></details>`}
 
 /* the hand in columns, one per suit, so 12 to 18 cards stay large and readable on a phone; jokers join the trump column */
 function handHTML(hand,tr,clsOf,extra,id){const jk=c=>c==='BJ'||c==='SJ',cols=[];for(const c of hand){const k=jk(c)?tr||'J':c.slice(-1);let g=cols.find(x=>x.k===k);if(!g)cols.push(g={k,c:[]});g.c.push(c)}
@@ -396,7 +399,7 @@ function table(){const h=P.h,my=mySeat(),seen=my<0&&D.w&&h&&D.w.hid===h.id?D.w:n
   const lb=[...h.bids].reverse().find(x=>x[0]===s);let bub='';
   if(phase==='bid'&&lb)bub=lb[1]?`<span class="bub">${fa(lb[1])}</span>`:`<span class="bub pass">پاس</span>`;
   const bd=[];if(P.dealer===s)bd.push('<span>🂠 پخش</span>');if(h.hk===s)bd.push(`<span style="color:var(--gold2)">👑 ${fa(h.bid)}</span>`);
-  return `<div class="ptag pos${p} t${s%2} ${turn?'turn':''}">${p===0?'':`<div class="backs">${'<i></i>'.repeat(Math.min(h.cnt[s],12))}</div>`}<div class="nm" data-u="${u}"><span class="dot ${online(u)?'on':''}"></span>${esc(pname(s))}${my?' (شما)':''}</div><div class="bd">${bd.join('')}${bub}${turn&&h.dl?`<span class="cd" data-dl="${h.dl}" data-auto="${h.auto?1:''}"></span>`:''}</div></div>`};
+  return `<div class="ptag pos${p} t${s%2} ${turn?'turn':''}">${p===0?'':`<div class="backs">${'<i></i>'.repeat(Math.min(h.cnt[s],12))}</div>`}<div class="nm" data-u="${u}">${botAt(s)?'🤖':`<span class="dot ${online(u)?'on':''}"></span>`} ${esc(pname(s))}${my?' (شما)':''}</div><div class="bd">${bd.join('')}${bub}${turn&&h.dl?`<span class="cd" data-dl="${h.dl}" data-auto="${h.auto?1:''}"></span>`:''}</div></div>`};
  const lk=h.last?h.id+'-'+h.last.k:null;if(C.seenK===undefined)C.seenK=lk;
  if(lk&&lk!==C.seenK){C.seenK=lk;C.collUntil=Date.now()+1350;setTimeout(()=>{const t=document.querySelector('.trick.old');if(t)t.classList.add('gone')},650);setTimeout(()=>render(),1420)}
  let mid='';
@@ -411,9 +414,9 @@ function table(){const h=P.h,my=mySeat(),seen=my<0&&D.w&&h&&D.w.hid===h.id?D.w:n
  const lead=S[0]===S[1]?-1:S[0]>S[1]?0:1;
  const tm=t=>`<div class="tm t${t} ${lead===t?'lead':''}"><div class="n">${esc(tname(t))}</div><div class="v ${S[t]<0?'neg':''}">${fa(S[t])}</div><div class="hp mute">${phase==='play'||phase==='done'?'این دست: '+fa(h.pt[t])+' · '+fa(h.tw[t])+' دست':'تا '+fa(T)}</div></div>`;
  let html=reqHTML()+`<div class="score">${tm(0)}<div class="mid-info">${h.hk!=null?`حاکم<b>${esc(pname(h.hk))}</b>${fa(h.bid)} · حکم ${tr}`:`دست ${fa(P.hist.length+1)}<br>${h.T===200?'با جوکر':'بدون جوکر'}`}</div>${tm(1)}</div>
- ${(()=>{const pz=!P.paused&&my>=0&&phase!=='done',bs='style="min-height:34px;font-size:13px"';return pz||isHost()?`<div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;margin:-4px 0 6px">${isHost()?`<button class="ghost" id="stb" ${bs}>⚙️ تنظیمات</button><button class="ghost" id="tkb" aria-pressed="${talkOn()}" ${bs}>${talkOn()?'🔇 بستن صحبت':'🎙️ باز کردن صحبت'}</button>${P.sub||P.win!=null?'':`<button class="ghost" id="sb" ${bs}>🔄 تعویض بازیکن</button>`}`:''}${pz?`<button class="ghost" id="pz" ${bs}>⏸ توقف و ذخیرهٔ بازی</button>`:''}</div>`:''})()}${tbarHTML(h)}<div class="carpet"><div class="field"><div class="table" id="tbl">${[0,1,2,3].map(tag).join('')}${h.tr?`<div class="hokm ${RED(h.tr)?'r':''}">حکم<b>${SY[h.tr]}</b>${SN[h.tr]}</div>`:''}${mid}</div></div></div>`;
+ ${(()=>{const pz=!P.paused&&my>=0&&phase!=='done',bs='style="min-height:34px;font-size:13px"';return pz||isHost()?`<div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;margin:-4px 0 6px">${isHost()?`<button class="ghost" id="stb" ${bs}>⚙️ تنظیمات</button><button class="ghost" id="tkb" aria-pressed="${talkOn()}" ${bs}>${talkOn()?'🔇 بستن صحبت':'🎙️ باز کردن صحبت'}</button>${P.sub||P.win!=null?'':`<button class="ghost" id="sb" ${bs}>🔄 تعویض بازیکن</button>`}`:''}${P.win==null&&(isHost()||my>=0)?`<button class="ghost" id="btb" aria-expanded="${!!C.botO}" ${bs}>🤖 جانشین</button>`:''}${pz?`<button class="ghost" id="pz" ${bs}>⏸ توقف و ذخیرهٔ بازی</button>`:''}</div>`:''})()}${backHTML(my)}${botHTML(my)}${tbarHTML(h)}<div class="carpet"><div class="field"><div class="table" id="tbl">${[0,1,2,3].map(tag).join('')}${h.tr?`<div class="hokm ${RED(h.tr)?'r':''}">حکم<b>${SY[h.tr]}</b>${SN[h.tr]}</div>`:''}${mid}</div></div></div>`;
  // my hand
- if(seen?seen.hand.length:my>=0&&D.hand&&D.hid===h.id){const ok=phase==='play'&&h.cur===my&&D.ok?new Set(D.ok):null,wd=new Set(D.wid||[]);
+ if(seen?seen.hand.length:my>=0&&D.hand&&D.hid===h.id){const ok=phase==='play'&&h.cur===my&&D.ok&&!botAt(my)?new Set(D.ok):null,wd=new Set(D.wid||[]);
   html+=handHTML(seen?seen.hand:D.hand,h.tr,c=>{let cls='';if(phase==='wid'&&my===h.hk){if(C.sel.includes(c))cls='sel';if(wd.has(c))cls+=' wd'}else if(ok){cls=ok.has(c)?(C.played===c?'sel':''):'no'}return cls},(newDeal&&phase==='bid'?'deal ':'')+(ok?'live':''),seen?'vhand':'hand')}
  if(my<0)html+=watchHTML();
  {const W=P.players.filter(p=>p.s<0&&p.u!==UID);if(W.length)html+=`<div class="plist" style="margin:8px 0;align-items:center"><span class="mute">👁 بیننده‌ها:</span>${W.map(p=>`<span class="chip">${esc(p.n)}${wtag(p)}${isHost()?`<button data-kv="${p.u}" aria-label="بیرون کردن ${esc(p.n)}" style="min-height:34px;padding:0 6px;border:0;background:none">✕</button>`:''}</span>`).join('')}</div>`}
@@ -426,7 +429,7 @@ function table(){const h=P.h,my=mySeat(),seen=my<0&&D.w&&h&&D.w.hid===h.id?D.w:n
 const opening=()=>{const h=P&&P.h;return !!(h&&h.ph==='play'&&!h.trick.length&&h.tw[0]+h.tw[1]===0)};
 const noMsg=c=>opening()?c==='BJ'||c==='SJ'?'اولین کارت را نمی‌شود با جوکر شروع کرد.':'حاکم باید اولین کارت را از حکم بازی کند.':'باید هم‌خال بازی کنید.';
 function tbarHTML(h){if(P.paused)return '<div class="tbar idle"><span><b>⏸ '+(P.sub?'توقف برای تعویض بازیکن':'بازی متوقف است')+'</b></span></div>';if(!h.dl||h.cur==null||h.ph==='done')return '<div class="tbar idle"><span><b>—</b></span></div>';
- const nm=esc(pname(h.cur)),lbl=h.ph==='bid'?'نوبت خواندن: '+nm:h.ph==='wid'?nm+': خواباندن کارت‌ها و انتخاب حکم'+(h.ext?' ('+fa(secs('ext'))+' ثانیهٔ اضافه)':''):h.auto?nm+': خودکار ⚡':'نوبت '+nm;
+ const nm=esc(pname(h.cur)),lbl=botAt(h.cur)?'🤖 جانشین '+nm+(h.ph==='bid'?' می‌خواند…':h.ph==='wid'?' کارت می‌خواباند…':' فکر می‌کند…'):h.ph==='bid'?'نوبت خواندن: '+nm:h.ph==='wid'?nm+': خواباندن کارت‌ها و انتخاب حکم'+(h.ext?' ('+fa(secs('ext'))+' ثانیهٔ اضافه)':''):h.auto?nm+': خودکار ⚡':'نوبت '+nm;
  return `<div class="tbar" data-dl="${h.dl}" data-ds="${h.ds||''}"><i></i><span><b>${lbl}</b><em class="tsec" style="font-style:normal"></em></span></div>`}
 /* a viewer picks one player whose hand they see; another pick counts from the next hand */
 function watchHTML(){const w=D.w?D.w.s:null,wn=D.wn;return `<div class="panel" style="margin-top:12px"><b>👁 شما بیننده هستید.</b> <span class="mute">${w==null?'دست کدام بازیکن را می‌خواهی ببینی؟':'دست '+esc(pname(w))+' را می‌بینی.'}</span>
@@ -444,8 +447,13 @@ function subHTML(){if(!isHost())return '<div class="act res"><div class="big">�
  <button class="ghost" id="sbl" style="width:100%;margin-top:10px">📋 کپی لینک همین اتاق</button>
  <button class="btn red" id="sbg" style="width:100%;margin-top:10px;min-height:50px" ${Q.o&&Q.i?'':'disabled'}>${Q.o&&Q.i?nm(Q.i)+' به جای '+nm(Q.o)+' بنشیند':'جابه‌جا کن'}</button>
  <button class="btn" id="rs" style="width:100%;margin-top:10px;min-height:50px">▶ ادامهٔ بازی</button></div>`}
+/* the substitute: the host switches it for anyone at the table, a player for themselves */
+function backHTML(my){return my>=0&&botAt(my)&&P.win==null&&!P.sub?`<div class="act" style="text-align:center;margin:0 0 8px"><b>🤖 جانشین به جای شما بازی می‌کند</b>${botAt(my)===2?'<br><small class="mute">دو نوبت بازی نکردید؛ جانشین نشست تا بازی معطل نماند.</small>':''}<button class="btn" id="bk" style="width:100%;min-height:50px;margin-top:8px">👤 برگشتم؛ خودم بازی می‌کنم</button></div>`:''}
+function botHTML(my){if(!C.botO||P.win!=null)return '';const L=isHost()?[0,1,2,3]:my>=0?[my]:[];if(!L.length)return '';
+ return `<div class="act" style="margin:0 0 8px"><b>🤖 جانشین</b><p class="mute" style="margin:4px 0;font-size:13px">اگر کسی باید برود، جانشین با همان کارت‌ها به جایش بازی می‌کند. فقط دست همان نفر را می‌بیند. هر وقت برگشت، خودش ادامه می‌دهد.</p>${L.map(s=>{const b=botAt(s);return `<div class="setrow"><span><b>${esc(pname(s))}</b><br><small class="mute">${b?'جانشین بازی می‌کند':'خودش بازی می‌کند'}</small></span><button class="${b?'btn tq':'ghost'}" data-bot="${s}" data-on="${b?0:1}" style="min-height:44px">${b?'👤 خودش ادامه دهد':'🤖 جانشین بگذار'}</button></div>`}).join('')}</div>`}
 function actionHTML(h,my){const ph=h.ph;
  if(P.sub)return subHTML();
+ if(my>=0&&botAt(my)&&ph!=='done'&&!P.paused)return '';
  if(P.paused)return `<div class="act res"><div class="big">⏸ بازی متوقف شد</div><p style="margin:6px 0">همهٔ دست‌ها، امتیازها و کارت‌های این دست ذخیره شده‌اند. هر وقت خواستید با همین لینک برگردید و ادامه دهید؛ تا آن موقع وقت کسی نمی‌گذرد.</p>${my>=0||isHost()?'<button class="btn" id="rs" style="width:100%;min-height:50px">▶ ادامهٔ بازی</button>':''}</div>`;
  if(ph==='bid'&&h.cur===my){const min=h.high?h.high[1]+5:100;if(C.bidFor!==h.bids.length){C.bidFor=h.bids.length;C.bidV=min}C.bidV=Math.max(min,Math.min(h.T,C.bidV||min));
   return `<div class="act"><b>نوبت شماست که بخوانید</b><span class="cd" data-dl="${h.dl||''}"></span><span class="mute"> · ${h.high?'بالاترین تا حالا '+fa(h.high[1]):'هنوز کسی نخوانده'}</span>
@@ -461,7 +469,7 @@ function actionHTML(h,my){const ph=h.ph;
   <p style="margin:4px 0">${esc(tname(ht))} با خواندن ${fa(h.bid)}، <b>${fa(r.tak)}</b> گرفتند · ${esc(tname(1-ht))}: <b>${fa(r.opp)}</b></p>
   <p style="margin:4px 0">${[0,1].map(t=>`${esc(tname(t))}: <b class="${r.r[t]<0?'neg2':'pos2'}">${r.r[t]>0?'+':''}${fa(r.r[t])}</b>`).join(' · ')}${r.dbl?' <span class="mute">(دوبل)</span>':''}</p>
   ${h.disc?`<div class="mute" style="font-size:13px">کارت‌های خوابیدهٔ حاکم:</div><div class="cards">${h.disc.map(c=>cardHTML(c,40)).join('')}</div>`:''}
-  ${P.win==null&&my>=0?`<button class="btn" id="nx" style="width:100%;min-height:50px">دست بعد</button>`:''}</div>`}
+  ${P.win==null&&(my>=0||isHost())?`<button class="btn" id="nx" style="width:100%;min-height:50px">دست بعد</button>`:''}</div>`}
  return ''}
 function chartHTML(){const H=P.hist,n=H.length;if(!n)return '<div class="panel"><h2>روند امتیازها</h2><p class="mute" style="margin:0">بعد از اولین دست، نمودار امتیاز دو تیم اینجا دیده می‌شود.</p></div>';
  const run=[[0],[0]];H.forEach(x=>{run[0].push(x.sc[0]);run[1].push(x.sc[1])});const COL=['#e0a43a','#3fb6c9'];
@@ -483,6 +491,9 @@ function bindTable(h,my){
  document.querySelectorAll('[data-tr]').forEach(b=>b.onclick=()=>{C.tr=b.dataset.tr;render()});
  if(q('dsc'))q('dsc').onclick=async()=>{if(!(D.hand||[]).some(c=>c.slice(-1)===C.tr&&!C.sel.includes(c))){toast('همهٔ حکم‌ها را نمی‌شود خواباند؛ دست‌کم یک '+SN[C.tr]+' نگه دارید.');return}q('dsc').disabled=true;const r=await act({op:'disc',c:C.sel,tr:C.tr});if(!r.err)C.sel=[]};
  if(q('nx'))q('nx').onclick=()=>act({op:'next',hn:h.id});
+ if(q('btb'))q('btb').onclick=()=>{C.botO=!C.botO;render()};
+ if(q('bk'))q('bk').onclick=()=>{q('bk').disabled=true;act({op:'bot',v:0}).then(r=>{if(r.err)render()})};
+ document.querySelectorAll('[data-bot]').forEach(b=>b.onclick=()=>{b.disabled=true;act({op:'bot',u:P.seats[+b.dataset.bot],v:+b.dataset.on}).then(r=>{if(r.err)render();else if(!isHost()){C.botO=false;render()}})});
  if(q('pz'))q('pz').onclick=()=>act({op:'pause'});
  if(q('stb'))q('stb').onclick=()=>{C.setO=1;setSheet()};
  if(q('tkb'))q('tkb').onclick=()=>{q('tkb').disabled=true;act({op:'set',k:'talk',v:!talkOn()}).then(r=>{if(r.err)render()})};
@@ -496,11 +507,12 @@ function bindTable(h,my){
  if(q('tolobby'))q('tolobby').onclick=()=>{if(confirm('بازی فعلی تمام شود و به میز برگردیم؟'))act({op:'lobby'})};
  if(q('restart'))q('restart').onclick=()=>{if(confirm('امتیازها صفر شود و بازی از اول شروع شود؟'))act({op:'start'})};
  const hand=q('hand');if(hand)hand.onclick=e=>{const el=e.target.closest('.card');if(!el)return;const c=el.dataset.c;
+  if(botAt(my)){toast('جانشین بازی می‌کند؛ اول «برگشتم» را بزنید.');return}
   if(h.ph==='wid'&&h.hk===my){const i=C.sel.indexOf(c);if(i>=0)C.sel.splice(i,1);else if(C.sel.length<h.W)C.sel.push(c);else toast('فقط '+fa(h.W)+' کارت؛ اول یکی را بردارید.');render();return}
   if(Date.now()-(C.swAt||0)<450)return;
   if(h.ph==='play'){if(h.cur!==my){toast('هنوز نوبت شما نیست.');return}if(el.classList.contains('no')){toast(noMsg(c));return}
    if(C.played===c)playCard(el,c);else{C.played=c;render()}}}
- if(hand&&h.ph==='play'){hand.onpointerdown=e=>{const el=e.target.closest('.card');if(!el)return;C.sw={el,c:el.dataset.c,x:e.clientX,y:e.clientY,done:0};try{el.setPointerCapture(e.pointerId)}catch(_){}};
+ if(hand&&h.ph==='play'&&!botAt(my)){hand.onpointerdown=e=>{const el=e.target.closest('.card');if(!el)return;C.sw={el,c:el.dataset.c,x:e.clientX,y:e.clientY,done:0};try{el.setPointerCapture(e.pointerId)}catch(_){}};
   hand.onpointermove=e=>{const w=C.sw;if(!w||w.done)return;const dy=e.clientY-w.y;if(dy<-6)w.el.style.transform='translateY('+Math.max(dy,-70)+'px)';
    if(dy<-45&&Math.abs(e.clientX-w.x)<70){w.done=1;C.swAt=Date.now();if(h.cur!==my){toast('هنوز نوبت شما نیست.');w.el.style.transform='';return}if(w.el.classList.contains('no')){toast(noMsg(w.c));w.el.style.transform='';return}playCard(w.el,w.c)}};
   hand.onpointerup=hand.onpointercancel=()=>{const w=C.sw;C.sw=null;if(w&&!w.done)w.el.style.transform=''}}
@@ -574,7 +586,7 @@ function dock(){const d=$('#dock'),on=member();d.hidden=!on&&$('#devbar').hidden
  else{const nm=[...VX.spk].map(u=>{const p=P.players.find(x=>x.u===u);return p?p.n:''}).filter(Boolean);
   h=`<button class="${open?'on':''}" data-v="mic" ${VX.mw?'disabled':''}>${VX.mw?'🎙️ …':open?'🎙️ باز است':VX.track?'🔇 بسته است':'🎙️ صحبت می‌کنم'}</button>`+`<span class="vs">${r.state==='connected'?(nm.length?'🗣️ '+nm.map(esc).join('، '):VX.err?esc(VX.err):r.canPlaybackAudio===false?'برای شنیدن صدا یک بار صفحه را بزن':fa(r.remoteParticipants.size+1)+' نفر در گفتگو'):'در حال وصل شدن دوباره…'}</span><button data-v="leave">خروج</button>`}
  h+=`<button data-v="chat">💬 چت${un?`<span class="nb">${fa(un)}</span>`:''}</button>`;if(c._h!==h){c._h=h;c.innerHTML=h}
- $('#chT').hidden=!(P.st==='play'&&!P.paused&&P.h&&P.h.ph!=='done'&&P.h.cur===mySeat()&&mySeat()>=0)}
+ $('#chT').hidden=!(P.st==='play'&&!P.paused&&!botAt(mySeat())&&P.h&&P.h.ph!=='done'&&P.h.cur===mySeat()&&mySeat()>=0)}
 $('#cbar').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;const v=b.dataset.v;if(v==='join')vJoin();else if(v==='mic')vMic();else if(v==='chat')chOpen();else{LS.set(VK(),0);vLeave()}});
 for(const ev of ['click','touchend'])document.addEventListener(ev,()=>{if(VX.room&&!VX.room.canPlaybackAudio)VX.room.startAudio().catch(()=>{})});
 /* three minutes with nobody speaking closes the talk, to save the monthly voice minutes */

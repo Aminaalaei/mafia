@@ -1,6 +1,7 @@
 // @ts-nocheck
 // Shelem Online — game server (Supabase Edge Function).
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import { chooseBid, chooseDisc, choosePlay } from './ai.js';
 // Shelem Online — game logic (shared by the server function and the local tests).
 const SUITS=['S','H','C','D'];
 const RANKS=['2','3','4','5','6','7','8','9','10','J','Q','K','A'];
@@ -46,10 +47,24 @@ const noWatch=p=>{for(const k of ['wt','wn','wl','wh'])delete p[k]};
 function deal(G){const j=G.set.joker,d=shuffle(deck(j)),W=j?6:4,H=[[],[],[],[]];let k=0;
  for(let round=0;round<3;round++)for(let p=1;p<=4;p++){const s=(G.dealer+p)%4;for(let x=0;x<4;x++)H[s].push(d[k++])}
  const wid=d.slice(k);G.hn++;
- G.h={id:G.hn,ph:'bid',H,wid,W,T:TOTAL(j),bids:[],passed:[],cur:(G.dealer+1)%4,high:null,hk:null,bid:null,tr:null,disc:null,trick:[],last:null,tw:[0,0],won:[[],[]],res:null,at:Date.now()};
+ G.h={id:G.hn,ph:'bid',H,wid,W,T:TOTAL(j),bids:[],passed:[],cur:(G.dealer+1)%4,high:null,hk:null,bid:null,tr:null,disc:null,trick:[],last:null,tw:[0,0],won:[[],[]],pl:[],res:null,at:Date.now()};
  for(const [u,p] of Object.entries(G.P)){if(seatOf(G,u)>=0){noWatch(p);continue}if(p.wn!=null){p.wt=p.wn;delete p.wn}if(p.wt!=null){p.wl=p.wt;p.wh=G.hn}}
 }
 function startGame(G){G.paused=0;G.sub=0;G.st='play';G.sc=[0,0];G.hist=[];G.win=null;G.dealer=rnd(4);deal(G);L(G,'بازی شروع شد.')}
+
+/* ---- the substitute 🤖: plays a seat while its player is away (p.bot: 1 switched on by hand, 2 by itself after two missed turns) ---- */
+const botOf=(G,s)=>{const p=G.P[G.seats[s]];return p&&p.bot||0};
+const setBot=(G,u,v)=>{const p=G.P[u];if(v)p.bot=v;else delete p.bot;delete p.ms;const h=G.h;if(h&&h.cur!=null&&G.seats[h.cur]===u)h.tk=null};
+/* only what that player could know: own hand, the bids, the cards already shown, and own discards when hakem */
+function botView(G,s){const h=G.h,won=h.won[0].concat(h.won[1]),pl=h.pl||won.map(c=>[-1,c]).concat(h.trick),tricks=[];
+ if(h.pl)for(let i=0;i<pl.length;i+=4)tricks.push(pl.slice(i,i+4));else{if(h.last)tricks.push(h.last.t);if(h.trick.length)tricks.push(h.trick)}
+ return{s,hand:h.H[s].slice(),bids:h.bids,high:h.high,hk:h.hk,bid:h.bid,tr:h.tr,trick:h.trick,played:pl,tricks,cnt:h.H.map(x=>x.length),pts:[0,1].map(t=>h.won[t].reduce((a,c)=>a+pts(c),0)+5*h.tw[t]),disc:s===h.hk?h.disc:null,open:opening(h),joker:h.T===200,pen:G.set.pen,target:G.set.target,sc:G.sc}}
+/* the same turn asked twice (two phones, or a retry) gets the same answer without thinking again */
+const THINK=new Map();
+function botMove(G){const h=G.h,s=h.cur,k=G.code+'|'+G.sc+'|'+h.at+'|'+turnKey(h);if(THINK.has(k))return THINK.get(k);const V=botView(G,s);let m;
+ if(h.ph==='bid')m=Object.assign({op:'bid'},chooseBid(V));else if(h.ph==='wid')m=Object.assign({op:'disc'},chooseDisc(V));else m={op:'play',c:choosePlay(Object.assign(V,{ok:legalNow(h,s)}))};
+ if(THINK.size>200)THINK.clear();THINK.set(k,m);return m}
+function missed(G,u){const p=G.P[u];if(G.set.autoBot===false||p.bot)return;p.ms=(p.ms||0)+1;if(p.ms>=2){setBot(G,u,2);L(G,'🤖 '+p.n+' دو نوبت بازی نکرد؛ جانشین به جای او بازی می‌کند تا برگردد.')}}
 
 function endHand(G){const h=G.h,ht=team(h.hk);
  let tak=h.won[ht].reduce((a,c)=>a+pts(c),0)+5*h.tw[ht]+h.disc.reduce((a,c)=>a+pts(c),0)+5;
@@ -80,7 +95,7 @@ function applyOp(G,uid,b){const op=b.op,me=G.P[uid],isHost=uid===G.host,h=G.h;co
   const oldU=Object.keys(G.P).find(u=>G.P[u].n===r.n);
   const canApprove=isHost?oldU!==uid:(oldU===G.host&&seatOf(G,uid)>=0);if(!canApprove)return E('فقط سازندهٔ اتاق می‌تواند تأیید کند.');
   G.req=G.req.filter(x=>x.u!==b.u);if(!b.ok){G._rej=(G._rej||[]).filter(x=>x!==b.u).concat(b.u).slice(-20);return{}}
-  if(oldU){G.P[r.u]=Object.assign(G.P[oldU],{fp:r.fp||'',ip:r.ip||''});delete G.P[oldU];const s=G.seats.indexOf(oldU);if(s>=0)G.seats[s]=r.u;if(G.host===oldU)G.host=r.u;delete G._ps[oldU];G._clear=(G._clear||[]).concat(oldU)}
+  if(oldU){G.P[r.u]=Object.assign(G.P[oldU],{fp:r.fp||'',ip:r.ip||''});delete G.P[oldU];if(G.P[r.u].bot)setBot(G,r.u,0);const s=G.seats.indexOf(oldU);if(s>=0)G.seats[s]=r.u;if(G.host===oldU)G.host=r.u;delete G._ps[oldU];G._clear=(G._clear||[]).concat(oldU)}
   L(G,r.n+' دوباره وصل شد.');return{}}
  if(op==='seat'){if(!isHost)return E('فقط سازندهٔ اتاق.');if(G.st!=='lobby')return E('وسط بازی نمی‌شود جا عوض کرد.');
   const u=b.u,s=+b.s;if(!G.P[u])return E('بازیکن پیدا نشد.');const from=G.seats.indexOf(u);
@@ -90,17 +105,20 @@ function applyOp(G,uid,b){const op=b.op,me=G.P[uid],isHost=uid===G.host,h=G.h;co
   const sat=G.seats.filter(Boolean);if(sat.length<4)return E('اول باید چهار نفر سر میز باشند.');shuffle(sat);sat.forEach((u,i)=>{G.seats[i]=u;G.P[u].s=i});
   L(G,'🎲 یارکشی تصادفی: '+G.P[sat[0]].n+' و '+G.P[sat[2]].n+' · '+G.P[sat[1]].n+' و '+G.P[sat[3]].n);return{}}
  if(op==='kick'){if(!isHost)return E('فقط سازندهٔ اتاق.');if(G.st!=='lobby'&&seatOf(G,b.u)>=0)return E('وسط بازی نمی‌شود بازیکن را بیرون کرد.');if(b.u===uid||!G.P[b.u])return{};const s=G.seats.indexOf(b.u);if(s>=0)G.seats[s]=null;delete G.P[b.u];G._clear=(G._clear||[]).concat(b.u);return{}}
- if(op==='set'){if(!isHost)return E('فقط سازندهٔ اتاق.');if(G.st!=='lobby'&&b.k!=='target'&&b.k!=='pen'&&b.k!=='oneDev'&&b.k!=='talk'&&b.k!=='tm'&&b.k!=='joker')return E('این تنظیم فقط قبل از شروع عوض می‌شود.');
+ if(op==='set'){if(!isHost)return E('فقط سازندهٔ اتاق.');if(G.st!=='lobby'&&b.k!=='target'&&b.k!=='pen'&&b.k!=='oneDev'&&b.k!=='talk'&&b.k!=='tm'&&b.k!=='joker'&&b.k!=='autoBot')return E('این تنظیم فقط قبل از شروع عوض می‌شود.');
   const was=JSON.stringify(G.set),live=G.st!=='lobby';
   if(b.k==='tm'){for(const f in TM){const v=Math.round(+(b.v||{})[f]);if(v>=5&&v<=300&&v!==secs(G,f)){G.set.tm=Object.assign({},G.set.tm,{[f]:v});if(live)L(G,'⚙️ گرداننده زمان «'+TN[f]+'» را '+v+' ثانیه کرد.')}}return{}}
   if(live&&b.k==='joker'&&!!b.v!==!!G.set.joker)L(G,'⚙️ از دست بعد، بازی '+(b.v?'با جوکر':'بدون جوکر')+' است.');
-  if(b.k==='joker')G.set.joker=!!b.v;else if(b.k==='target'){const v=Math.round(+b.v/5)*5;if(v>=100&&v<=20000)G.set.target=v}else if(b.k==='pen'&&[1,2,3].includes(+b.v))G.set.pen=+b.v;else if(b.k==='oneDev')G.set.oneDev=!!b.v;else if(b.k==='test')G.set.test=!!b.v;else if(b.k==='talk'){const v=!!b.v;if((G.set.talk!==false)!==v){G.set.talk=v;L(G,v?'🎙️ گرداننده صحبت را باز کرد.':'🔇 گرداننده صحبت را بست.')}}
+  if(b.k==='joker')G.set.joker=!!b.v;else if(b.k==='target'){const v=Math.round(+b.v/5)*5;if(v>=100&&v<=20000)G.set.target=v}else if(b.k==='pen'&&[1,2,3].includes(+b.v))G.set.pen=+b.v;else if(b.k==='oneDev')G.set.oneDev=!!b.v;else if(b.k==='autoBot')G.set.autoBot=!!b.v;else if(b.k==='test')G.set.test=!!b.v;else if(b.k==='talk'){const v=!!b.v;if((G.set.talk!==false)!==v){G.set.talk=v;L(G,v?'🎙️ گرداننده صحبت را باز کرد.':'🔇 گرداننده صحبت را بست.')}}
   if(live&&was!==JSON.stringify(G.set)){if(b.k==='target')L(G,'⚙️ گرداننده امتیاز پایان بازی را '+G.set.target+' کرد.');if(b.k==='pen')L(G,'⚙️ گرداننده جریمهٔ حاکم را عوض کرد.')}return{}}
  if(op==='start'){if(!isHost)return E('فقط سازندهٔ اتاق.');if(G.seats.some(x=>!x))return E('هر چهار جای میز باید پر باشد.');startGame(G);return{}}
- if(op==='lobby'){if(!isHost)return E('فقط سازندهٔ اتاق.');G.st='lobby';G.h=null;G.win=null;G.sub=0;return{}}
+ if(op==='lobby'){if(!isHost)return E('فقط سازندهٔ اتاق.');G.st='lobby';G.h=null;G.win=null;G.sub=0;for(const p of Object.values(G.P)){delete p.bot;delete p.ms}return{}}
  /* text chat: kept with the room, sent only to those in it (never in the public row) */
  if(op==='chat'){if(!me)return E('اول وارد اتاق شوید.');const t=String(b.t||'').replace(/\s+/g,' ').trim().slice(0,200);if(!t)return{noop:1};const now=Date.now(),Q=G.chat||(G.chat=[]);if(Q.some(x=>x.u===uid&&now-x.a<700))return E('کمی آهسته‌تر.');G.cid=(G.cid||0)+1;Q.push({i:G.cid,u:uid,n:me.n,t,a:now});if(Q.length>30)Q.splice(0,Q.length-30);return{}}
  const s=seatOf(G,uid);
+ /* the host for anyone at the table, a player for themselves */
+ if(op==='bot'){const u=String(b.u||uid),t=G.seats.indexOf(u);if(u!==uid&&!isHost)return E('فقط سازندهٔ اتاق.');if(G.st!=='play'||!h||G.win!=null)return E('بازی در جریان نیست.');if(t<0||!G.P[u])return E('این بازیکن سر میز نیست.');
+  const p=G.P[u];if(!!p.bot===!!b.v)return{};setBot(G,u,b.v?1:0);L(G,b.v?'🤖 جانشین به جای '+p.n+' بازی می‌کند.':'👤 '+p.n+' خودش ادامه می‌دهد.');return{}}
  if(op==='watch'){if(s>=0)return E('فقط بیننده‌ها می‌توانند دست دیگران را ببینند.');if(G.st!=='play'||!h)return E('بازی در جریان نیست.');const w=+b.s;
   if(w===-1){delete me.wt;delete me.wn;return{}}if(![0,1,2,3].includes(w))return E('بازیکن پیدا نشد.');
   if(h.ph!=='done'&&me.wh===h.id&&me.wl!==w){me.wn=w;return{later:1}}
@@ -111,11 +129,13 @@ function applyOp(G,uid,b){const op=b.op,me=G.P[uid],isHost=uid===G.host,h=G.h;co
   if(op==='sub'){if(G.sub)return{};G.paused=1;G.sub=1;h.dl=null;L(G,'⏸ بازی برای تعویض بازیکن متوقف شد.');return{}}
   const a=String(b.a),c=String(b.b),t=G.seats.indexOf(a);if(t<0||!G.P[a])return E('این بازیکن دیگر سر میز نیست.');if(!G.P[c])return E('نفر جدید در اتاق نیست.');if(G.seats.includes(c))return E('نفر جدید خودش سر میز است.');
   G.paused=1;G.sub=1;h.dl=null;for(const x of G.hist)if(!x.hn)x.hn=G.P[G.seats[x.hk]].n;
-  G.seats[t]=c;Object.assign(G.P[c],{s:t,spec:0});Object.assign(G.P[a],{s:-1,spec:1});noWatch(G.P[c]);noWatch(G.P[a]);Object.assign(G.P[a],{wl:t,wh:h.id});L(G,'🔄 '+G.P[c].n+' به جای '+G.P[a].n+' نشست.');return{}}
+  G.seats[t]=c;Object.assign(G.P[c],{s:t,spec:0});Object.assign(G.P[a],{s:-1,spec:1});noWatch(G.P[c]);noWatch(G.P[a]);for(const x of [a,c]){delete G.P[x].bot;delete G.P[x].ms}Object.assign(G.P[a],{wl:t,wh:h.id});L(G,'🔄 '+G.P[c].n+' به جای '+G.P[a].n+' نشست.');return{}}
  if(op==='resume'){if(!G.paused)return{};if(seatOf(G,uid)<0&&!isHost)return E('فقط بازیکن‌ها.');if(G.sub&&!isHost)return E('گرداننده دارد بازیکن عوض می‌کند؛ کمی صبر کنید.');G.paused=0;G.sub=0;if(h)h.tk=null;L(G,'▶ '+me.n+' بازی را ادامه داد.');return{}}
  if(op==='tick'){if(!h||G.st!=='play'||G.paused||!h.dl||+b.dl!==h.dl||h.cur==null)return{noop:1};if(Date.now()<h.dl-400)return{noop:1};
   if(Date.now()>h.dl+45000){h.tk=null;return{}}
   const cu=G.seats[h.cur];
+  if(G.P[cu].bot){let m=null;try{m=botMove(G)}catch(e){console.error('bot',e)}if(m){const r=applyOp(G,cu,m);if(!r.err)return r;console.error('bot move refused',r.err)}}
+  else if(!(h.ph==='play'&&h.auto)){missed(G,cu);if(G.P[cu].bot)return{}}
   if(h.ph==='bid')return applyOp(G,cu,{op:'bid',pass:1});
   if(h.ph==='play'){const ok=legalNow(h,h.cur),sc=c=>(eff(c,h.tr)===h.tr?1000:0)+val(c);const pick=h.auto?ok[0]:ok.slice().sort((a,c)=>sc(a)-sc(c))[0];return applyOp(G,cu,{op:'play',c:pick})}
   if(h.ph==='wid'){if(!h.ext){h.ext=1;h.ds=Date.now();h.dl=h.ds+secs(G,'ext')*1000;L(G,G.P[cu].n+' '+secs(G,'ext')+' ثانیهٔ دیگر برای خواباندن و انتخاب حکم دارد.');return{}}
@@ -124,7 +144,7 @@ function applyOp(G,uid,b){const op=b.op,me=G.P[uid],isHost=uid===G.host,h=G.h;co
    for(const c of hand)if(!disc.includes(c)&&!isJ(c))cnt[suitOf(c)]+=1+val(c)/100;
    const tr=SUITS.slice().sort((a,c)=>cnt[c]-cnt[a])[0];L(G,'وقت تمام شد؛ کارت‌ها و حکم خودکار انتخاب شد.');return applyOp(G,cu,{op:'disc',c:disc,tr})}
   return{noop:1}}
- if(op==='next'){if(s<0)return E('فقط بازیکن‌ها.');if(!h||h.ph!=='done'||G.win!=null)return E('الان نمی‌شود.');if(+b.hn!==h.id)return{};if(G.paused)return E('بازی متوقف است؛ اول «ادامهٔ بازی» را بزنید.');G.dealer=(G.dealer+1)%4;deal(G);return{}}
+ if(op==='next'){if(s<0&&!isHost)return E('فقط بازیکن‌ها.');if(!h||h.ph!=='done'||G.win!=null)return E('الان نمی‌شود.');if(+b.hn!==h.id)return{};if(G.paused)return E('بازی متوقف است؛ اول «ادامهٔ بازی» را بزنید.');G.dealer=(G.dealer+1)%4;deal(G);return{}}
  if(G.st!=='play'||!h)return E('بازی شروع نشده.');
  if(G.paused&&['bid','disc','play'].includes(op))return E('بازی متوقف است؛ اول «ادامهٔ بازی» را بزنید.');
  if(s<0)return E('شما سر میز نیستید.');
@@ -140,7 +160,7 @@ function applyOp(G,uid,b){const op=b.op,me=G.P[uid],isHost=uid===G.host,h=G.h;co
   h.H[s]=h.H[s].filter(c=>!cs.includes(c));h.disc=cs;h.tr=b.tr;h.ph='play';h.cur=h.hk;L(G,G.P[uid].n+' با '+h.bid+' حاکم شد؛ حکم '+SN[h.tr]+'.');return{}}
  if(op==='play'){if(h.ph!=='play')return E('مرحلهٔ بازی نیست.');if(h.cur!==s)return E('نوبت شما نیست.');const c=String(b.c);
   if(!h.H[s].includes(c))return E('این کارت دست شما نیست.');if(!legalNow(h,s).includes(c))return E(opening(h)?(isJ(c)?'اولین کارت را نمی‌شود با جوکر شروع کرد.':'حاکم باید اولین کارت را از حکم بازی کند.'):'باید هم‌خال بازی کنید.');
-  h.H[s]=h.H[s].filter(x=>x!==c);h.trick.push([s,c]);
+  h.H[s]=h.H[s].filter(x=>x!==c);h.trick.push([s,c]);if(h.pl)h.pl.push([s,c]);
   if(h.trick.length<4){h.cur=(s+1)%4;return{}}
   const w=trickWinner(h.trick,h.tr),t=team(w);h.tw[t]++;h.won[t].push(...h.trick.map(x=>x[1]));h.last={t:h.trick,w,at:Date.now(),k:h.tw[0]+h.tw[1]};h.trick=[];h.cur=w;
   if(h.tw[0]+h.tw[1]===12)endHand(G);return{}}
@@ -148,13 +168,17 @@ function applyOp(G,uid,b){const op=b.op,me=G.P[uid],isHost=uid===G.host,h=G.h;co
 
 function turnKey(h){return h?[h.id,h.ph,h.cur,h.bids.length,h.trick.length,h.tw[0]+h.tw[1]].join('|'):''}
 function setTimer(G){const h=G.h;if(!h||G.st!=='play')return;if(G.paused){h.dl=null;return}const k=turnKey(h);if(h.tk===k)return;h.tk=k;h.auto=0;const now=Date.now();h.ds=now;
+ if(h.cur!=null&&h.ph!=='done'&&botOf(G,h.cur)){if(h.ph==='wid')h.ext=1;const lead=h.ph==='play'&&!h.trick.length;h.dl=now+(h.ph==='bid'?1500:h.ph==='wid'?3500:lead&&h.last?2900:1700);return}
  if(h.ph==='bid')h.dl=now+secs(G,'bid')*1000;
  else if(h.ph==='wid'){h.ext=0;h.dl=now+secs(G,'wid')*1000}
  else if(h.ph==='play'){const hand=h.H[h.cur],ok=legalNow(h,h.cur),lead=!h.trick.length,anim=lead&&h.last?1300:0;
   if(ok.length===1&&(!lead||hand.length===1)){h.auto=1;h.dl=now+(lead?1700:900)}else h.dl=now+secs(G,lead?'lead':'play')*1000+anim}
  else h.dl=null}
-function step(G,uid,b){const r=applyOp(G,uid,b);if(!r.err&&!r.noop)setTimer(G);return r}
-function views(G){const players=Object.entries(G.P).map(([u,p])=>({u,n:p.n,s:G.seats.indexOf(u),w:p.spec?1:0,wt:G.h&&p.wt!=null&&!G.seats.includes(u)?p.wt:null}));const h=G.h;let hp=null;
+function step(G,uid,b){const mine=['bid','disc','play'].includes(b.op),r=applyOp(G,uid,b);
+ /* a player who moves by hand is back: no more missed turns, and the substitute steps aside */
+ if(mine&&!r.err&&G.P[uid]){delete G.P[uid].ms;if(G.P[uid].bot){setBot(G,uid,0);L(G,'👤 '+G.P[uid].n+' برگشت و خودش ادامه می‌دهد.')}}
+ if(!r.err&&!r.noop)setTimer(G);return r}
+function views(G){const players=Object.entries(G.P).map(([u,p])=>({u,n:p.n,s:G.seats.indexOf(u),w:p.spec?1:0,b:p.bot||0,wt:G.h&&p.wt!=null&&!G.seats.includes(u)?p.wt:null}));const h=G.h;let hp=null;
  if(h){const pt=[0,1].map(t=>h.won[t].reduce((a,c)=>a+pts(c),0)+5*h.tw[t]);
   hp={id:h.id,ph:h.ph,W:h.W,T:h.T,cnt:h.H.map(x=>x.length),bids:h.bids,passed:h.passed,cur:h.cur,high:h.high,hk:h.hk,bid:h.bid,tr:h.tr,trick:h.trick,last:h.last,tw:h.tw,pt,res:h.res,dl:h.dl||null,ds:h.ds||null,ext:h.ext||0,auto:h.auto||0,disc:h.ph==='done'?h.disc:null,at:h.at}}
  const pub={host:G.host,st:G.st,set:G.set,players,seats:G.seats,req:G.req.map(r=>({u:r.u,n:r.n})),sc:G.sc,hist:G.hist,dealer:G.dealer,h:hp,log:G.log.slice(0,15),win:G.win,paused:G.paused||0,sub:G.sub||0};
