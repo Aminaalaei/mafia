@@ -168,6 +168,11 @@ header.top{display:flex;align-items:center;justify-content:space-between;gap:8px
 .hand.cols .card.jk .pt,.hand.cols .card.wd .pt,.hand.slim .card .pt{display:none}.hand.slim .card .c1{font-size:20px}.hand.slim .card .c1 b{font-size:18px}
 .hand.cols .card.wd::after{top:11px;left:auto;right:7px}
 .hokm{position:absolute;top:10px;right:10px;z-index:3;min-width:56px;padding:3px 8px 5px;border-radius:12px;background:#fffdf6;color:#1b1b1b;border:3px solid var(--gold);box-shadow:0 3px 10px #000b;text-align:center;font-weight:800;font-size:13px;line-height:1.25;pointer-events:none}
+.opp{position:absolute;top:10px;left:10px;z-index:3;min-width:64px;max-width:32%;padding:3px 8px 5px;border-radius:12px;background:#071629ee;border:3px solid var(--t0);box-shadow:0 3px 10px #000b;text-align:center;font-weight:700;font-size:12px;line-height:1.3;pointer-events:none}.opp.t1{border-color:var(--t1)}.opp b{display:block;font-size:30px;line-height:1.1;font-weight:800}
+/* bidding on the table itself: seats move up a little and the controls sit above the player's own name */
+.table.bidding{height:clamp(360px,46vh,450px)}.table.bidding .pos1,.table.bidding .pos3,.table.bidding .center-msg{top:39%}.table.bidding .center-msg{max-width:32%}
+.bidbox{position:absolute;left:8px;right:8px;bottom:58px;z-index:5;max-width:400px;margin:0 auto;background:#071629f2;border:2px solid var(--gold);border-radius:14px;padding:6px}.bidbox .step button{min-height:44px;height:44px}.bidbox .step output{font-size:28px;line-height:44px}
+.bidbox .bb{display:flex;gap:6px;margin-top:6px}.bidbox .bb button{min-height:44px;padding:0 8px;flex:1;white-space:nowrap}.bidbox .bb #bd{flex:1.5}
 .hokm b{display:block;font-size:36px;line-height:.95}.hokm.r{color:var(--red)}
 
 /* action panels */
@@ -408,13 +413,14 @@ function table(){const h=P.h,my=mySeat(),seen=my<0&&D.w&&h&&D.w.hid===h.id?D.w:n
   else if(h.last&&Date.now()<C.collUntil){const G=[[0,170],[170,0],[0,-170],[-170,0]][pos(h.last.w)];mid=`<div class="trick old" style="--gx:${G[0]}px;--gy:${G[1]}px">${h.last.t.map(([s,c])=>cardHTML(c,52,'tc'+pos(s)+(s===h.last.w?' win':''))).join('')}</div><div class="cap">این دست را ${esc(pname(h.last.w))} برد</div>`}
   else if(h.last){mid=phase==='done'?'':`<div class="center-msg" style="font-size:12px">دست قبل را ${esc(pname(h.last.w))} برد</div>`}
   else mid=`<div class="center-msg">${esc(pname(h.hk))} با حکم شروع می‌کند</div>`}
+ else if(bidding(h,my)){mid=`<div class="center-msg" style="padding:4px 8px;font-size:12px;line-height:1.35">${h.high?`بالاترین<br><b style="font-size:24px;line-height:1.1">${fa(h.high[1])}</b><br>${esc(pname(h.high[0]))}`:'هنوز کسی<br>نخوانده'}</div>`}
  else if(phase==='bid'){mid=`<div class="center-msg">مرحلهٔ خواندن${h.high?`<br><b>بالاترین: ${fa(h.high[1])}</b> · ${esc(pname(h.high[0]))}`:''}<br><span class="mute">نوبت ${esc(pname(h.cur))}</span></div>`}
  else if(phase==='wid'){mid=`<div class="center-msg">${esc(pname(h.hk))} حاکم شد با ${fa(h.bid)}<br><span class="mute">در حال برداشتن کف و انتخاب حکم…</span></div>`}
  const tr=h.tr?`<span class="trump ${RED(h.tr)?'r':''}">${SY[h.tr]}</span>`:'<span class="mute">—</span>';
  const lead=S[0]===S[1]?-1:S[0]>S[1]?0:1;
  const tm=t=>`<div class="tm t${t} ${lead===t?'lead':''}"><div class="n">${esc(tname(t))}</div><div class="v ${S[t]<0?'neg':''}">${fa(S[t])}</div><div class="hp mute">${phase==='play'||phase==='done'?'این دست: '+fa(h.pt[t])+' · '+fa(h.tw[t])+' دست':'تا '+fa(T)}</div></div>`;
  let html=reqHTML()+`<div class="score">${tm(0)}<div class="mid-info">${h.hk!=null?`حاکم<b>${esc(pname(h.hk))}</b>${fa(h.bid)} · حکم ${tr}`:`دست ${fa(P.hist.length+1)}<br>${h.T===200?'با جوکر':'بدون جوکر'}`}</div>${tm(1)}</div>
- ${(()=>{const pz=!P.paused&&my>=0&&phase!=='done',bs='style="min-height:34px;font-size:13px"';return pz||isHost()?`<div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;margin:-4px 0 6px">${isHost()?`<button class="ghost" id="stb" ${bs}>⚙️ تنظیمات</button><button class="ghost" id="tkb" aria-pressed="${talkOn()}" ${bs}>${talkOn()?'🔇 بستن صحبت':'🎙️ باز کردن صحبت'}</button>${P.sub||P.win!=null?'':`<button class="ghost" id="sb" ${bs}>🔄 تعویض بازیکن</button>`}`:''}${P.win==null&&(isHost()||my>=0)?`<button class="ghost" id="btb" aria-expanded="${!!C.botO}" ${bs}>🤖 جانشین</button>`:''}${pz?`<button class="ghost" id="pz" ${bs}>⏸ توقف و ذخیرهٔ بازی</button>`:''}</div>`:''})()}${backHTML(my)}${botHTML(my)}${tbarHTML(h)}<div class="carpet"><div class="field"><div class="table" id="tbl">${[0,1,2,3].map(tag).join('')}${h.tr?`<div class="hokm ${RED(h.tr)?'r':''}">حکم<b>${SY[h.tr]}</b>${SN[h.tr]}</div>`:''}${mid}</div></div></div>`;
+ ${(()=>{const pz=!P.paused&&my>=0&&phase!=='done',bs='style="min-height:34px;font-size:13px"';return pz||isHost()?`<div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;margin:-4px 0 6px">${isHost()?`<button class="ghost" id="stb" ${bs}>⚙️ تنظیمات</button><button class="ghost" id="tkb" aria-pressed="${talkOn()}" ${bs}>${talkOn()?'🔇 بستن صحبت':'🎙️ باز کردن صحبت'}</button>${P.sub||P.win!=null?'':`<button class="ghost" id="sb" ${bs}>🔄 تعویض بازیکن</button>`}`:''}${P.win==null&&(isHost()||my>=0)?`<button class="ghost" id="btb" aria-expanded="${!!C.botO}" ${bs}>🤖 جانشین</button>`:''}${pz?`<button class="ghost" id="pz" ${bs}>⏸ توقف و ذخیرهٔ بازی</button>`:''}</div>`:''})()}${backHTML(my)}${botHTML(my)}${tbarHTML(h)}<div class="carpet"><div class="field"><div class="table${bidding(h,my)?' bidding':''}" id="tbl">${[0,1,2,3].map(tag).join('')}${h.tr?`<div class="hokm ${RED(h.tr)?'r':''}">حکم<b>${SY[h.tr]}</b>${SN[h.tr]}</div>`:''}${h.hk!=null&&(phase==='play'||phase==='done')?`<div class="opp t${1-h.hk%2}">تیم مقابل<b>${fa(h.pt[1-h.hk%2])}</b></div>`:''}${mid}${bidding(h,my)?bidHTML(h):''}</div></div></div>`;
  // my hand
  if(seen?seen.hand.length:my>=0&&D.hand&&D.hid===h.id){const ok=phase==='play'&&h.cur===my&&D.ok&&!botAt(my)?new Set(D.ok):null,wd=new Set(D.wid||[]);
   html+=handHTML(seen?seen.hand:D.hand,h.tr,c=>{let cls='';if(phase==='wid'&&my===h.hk){if(C.sel.includes(c))cls='sel';if(wd.has(c))cls+=' wd'}else if(ok){cls=ok.has(c)?(C.played===c?'sel':''):'no'}return cls},(newDeal&&phase==='bid'?'deal ':'')+(ok?'live':''),seen?'vhand':'hand')}
@@ -451,15 +457,15 @@ function subHTML(){if(!isHost())return '<div class="act res"><div class="big">�
 function backHTML(my){return my>=0&&botAt(my)&&P.win==null&&!P.sub?`<div class="act" style="text-align:center;margin:0 0 8px"><b>🤖 جانشین به جای شما بازی می‌کند</b>${botAt(my)===2?'<br><small class="mute">دو نوبت بازی نکردید؛ جانشین نشست تا بازی معطل نماند.</small>':''}<button class="btn" id="bk" style="width:100%;min-height:50px;margin-top:8px">👤 برگشتم؛ خودم بازی می‌کنم</button></div>`:''}
 function botHTML(my){if(!C.botO||P.win!=null)return '';const L=isHost()?[0,1,2,3]:my>=0?[my]:[];if(!L.length)return '';
  return `<div class="act" style="margin:0 0 8px"><b>🤖 جانشین</b><p class="mute" style="margin:4px 0;font-size:13px">اگر کسی باید برود، جانشین با همان کارت‌ها به جایش بازی می‌کند. فقط دست همان نفر را می‌بیند. هر وقت برگشت، خودش ادامه می‌دهد.</p>${L.map(s=>{const b=botAt(s);return `<div class="setrow"><span><b>${esc(pname(s))}</b><br><small class="mute">${b?'جانشین بازی می‌کند':'خودش بازی می‌کند'}</small></span><button class="${b?'btn tq':'ghost'}" data-bot="${s}" data-on="${b?0:1}" style="min-height:44px">${b?'👤 خودش ادامه دهد':'🤖 جانشین بگذار'}</button></div>`}).join('')}</div>`}
+/* bid or pass, shown on the carpet so the names and everyone's bids stay in view */
+const bidding=(h,my)=>h.ph==='bid'&&my>=0&&h.cur===my&&!P.paused&&!P.sub&&!botAt(my);
+function bidHTML(h){const min=h.high?h.high[1]+5:100;if(C.bidFor!==h.bids.length){C.bidFor=h.bids.length;C.bidV=min}C.bidV=Math.max(min,Math.min(h.T,C.bidV||min));
+ return `<div class="bidbox" role="group" aria-label="نوبت شماست که بخوانید">${min<=h.T?`<div class="step"><button id="bm" aria-label="کمتر" ${C.bidV<=min?'disabled':''}>−</button><output id="bv">${fa(C.bidV)}</output><button id="bp" aria-label="بیشتر" ${C.bidV>=h.T?'disabled':''}>+</button></div>
+ <div class="bb"><button class="btn" id="bd">بخوان ${fa(C.bidV)}</button><button class="ghost" id="bpass">پاس</button><button class="ghost" id="bsh">شلم!</button></div>`:'<div class="bb" style="margin:0"><button class="ghost" id="bpass">پاس</button></div>'}</div>`}
 function actionHTML(h,my){const ph=h.ph;
  if(P.sub)return subHTML();
  if(my>=0&&botAt(my)&&ph!=='done'&&!P.paused)return '';
  if(P.paused)return `<div class="act res"><div class="big">⏸ بازی متوقف شد</div><p style="margin:6px 0">همهٔ دست‌ها، امتیازها و کارت‌های این دست ذخیره شده‌اند. هر وقت خواستید با همین لینک برگردید و ادامه دهید؛ تا آن موقع وقت کسی نمی‌گذرد.</p>${my>=0||isHost()?'<button class="btn" id="rs" style="width:100%;min-height:50px">▶ ادامهٔ بازی</button>':''}</div>`;
- if(ph==='bid'&&h.cur===my){const min=h.high?h.high[1]+5:100;if(C.bidFor!==h.bids.length){C.bidFor=h.bids.length;C.bidV=min}C.bidV=Math.max(min,Math.min(h.T,C.bidV||min));
-  return `<div class="act"><b>نوبت شماست که بخوانید</b><span class="cd" data-dl="${h.dl||''}"></span><span class="mute"> · ${h.high?'بالاترین تا حالا '+fa(h.high[1]):'هنوز کسی نخوانده'}</span>
-  ${min<=h.T?`<div class="step" style="margin-top:8px"><button id="bm">−</button><output id="bv">${fa(C.bidV)}</output><button id="bp">+</button></div>
-  <div class="grid2"><button class="btn" id="bd">بخوان ${fa(C.bidV)}</button><button class="ghost" id="bpass">پاس</button></div>
-  <button class="ghost" id="bsh" style="width:100%;margin-top:8px">شلم! (${fa(h.T)})</button>`:'<button class="ghost" id="bpass" style="width:100%;margin-top:8px">پاس</button>'}</div>`}
  if(ph==='wid'&&h.hk===my){const W=h.W;return `<div class="act"><b>شما حاکم شدید با ${fa(h.bid)}</b><span class="cd" data-dl="${h.dl||''}"></span><p class="mute" style="margin:4px 0">کارت‌های کف (نقطهٔ فیروزه‌ای) به دستتان اضافه شد. ${fa(W)} کارت برای خواباندن انتخاب کنید (${fa(C.sel.length)} از ${fa(W)}) و حکم را بزنید.</p>
   <div class="suits">${['S','H','C','D'].map(s=>`<button class="${RED(s)?'r':''} ${C.tr===s?'on':''}" data-tr="${s}" aria-label="${SN[s]}">${SY[s]}</button>`).join('')}</div>
   <button class="btn red" id="dsc" style="width:100%;margin-top:10px;min-height:50px" ${C.sel.length===W&&C.tr?'':'disabled'}>خواباندن و شروع بازی${C.tr?' · حکم '+SN[C.tr]:''}</button></div>`}
@@ -486,7 +492,7 @@ function bindTable(h,my){
  document.querySelectorAll('[data-ap]').forEach(b=>b.onclick=()=>act({op:'approve',u:b.dataset.ap,ok:true}));
  document.querySelectorAll('[data-rj]').forEach(b=>b.onclick=()=>act({op:'approve',u:b.dataset.rj,ok:false}));
  const q=id=>document.getElementById(id);
- if(q('bm')){q('bm').onclick=()=>{C.bidV-=5;render()};q('bp').onclick=()=>{C.bidV+=5;render()};q('bd').onclick=()=>act({op:'bid',v:C.bidV});q('bsh').onclick=()=>act({op:'bid',v:h.T})}
+ if(q('bm')){q('bm').onclick=()=>{C.bidV-=5;render()};q('bp').onclick=()=>{C.bidV+=5;render()};q('bd').onclick=()=>act({op:'bid',v:C.bidV});q('bsh').onclick=()=>{if(confirm('شلم بخوانی؟ یعنی باید هر '+fa(h.T)+' امتیاز را بگیری.'))act({op:'bid',v:h.T})}}
  if(q('bpass'))q('bpass').onclick=()=>act({op:'bid',pass:1});
  document.querySelectorAll('[data-tr]').forEach(b=>b.onclick=()=>{C.tr=b.dataset.tr;render()});
  if(q('dsc'))q('dsc').onclick=async()=>{if(!(D.hand||[]).some(c=>c.slice(-1)===C.tr&&!C.sel.includes(c))){toast('همهٔ حکم‌ها را نمی‌شود خواباند؛ دست‌کم یک '+SN[C.tr]+' نگه دارید.');return}q('dsc').disabled=true;const r=await act({op:'disc',c:C.sel,tr:C.tr});if(!r.err)C.sel=[]};
